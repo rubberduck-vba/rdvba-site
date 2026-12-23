@@ -66,7 +66,10 @@ export function Header({ language, current, otherAddress }: HeaderProps) {
                             </li>
                         ))}
                         <li className="nav-item">
-                            <Menu label={<><Icon svg={info} /><span className="dropdown-toggle">{texts.aboutMenu[language]}</span></>}>
+                            <Menu
+                                label={<><Icon svg={info} /><span className="dropdown-toggle">{texts.aboutMenu[language]}</span></>}
+                                current={current !== undefined && aboutLinks.includes(current)}
+                            >
                                 {aboutLinks.map(name => (
                                     <li key={name}>
                                         <a className="dropdown-item" {...linkTo(name)}>{pageNamed(name).title[language]}</a>

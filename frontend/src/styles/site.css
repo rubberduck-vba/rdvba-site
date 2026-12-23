@@ -63,15 +63,18 @@ main h2 {
 }
 
 .nav-large:hover,
+.nav-large.current,
 .nav-large[aria-current] {
     color: var(--bs-emphasis-color);
 }
 
+.nav-large.current,
 .nav-large[aria-current],
 .dropdown-item[aria-current] {
     font-weight: 700;
 }
 
+.nav-large.current .icon,
 .nav-large[aria-current] .icon {
     color: var(--bs-link-color);
 }
