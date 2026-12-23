@@ -1,0 +1,27 @@
+# Applies the database's changes to a new PostgreSQL server, and tries each user's rights. It is given no secret.
+name: Database
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    name: Database
+    # this image has PostgreSQL 18 and ShellCheck, so nothing is downloaded.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the scripts
+        run: shellcheck database/*.sh database/tests/*.sh
+
+      - name: Set up, apply and test
+        run: ./database/tests/test-database.sh

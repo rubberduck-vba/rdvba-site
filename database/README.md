@@ -1,8 +1,48 @@
 # Database
 
-The changes to the site's database, as numbered SQL files. There are none yet: the backend has no database.
+The site's PostgreSQL database: its changes, as numbered SQL files, the script that applies them, and the server's setup. PostgreSQL 18 is the version the tests run on.
 
-- One file per change, in PostgreSQL's SQL. Its name is its number, in four digits, then what it does: `0001-create-news.sql`.
-- The files run once each, in the order of their numbers.
-- A file that is merged is never edited. The next change is the next number.
+|Path|What it is|
+|---|---|
+|`0001-create-schemas.sql` and the files after it|The changes.|
+|`apply-database.sh`|Applies the changes that the database doesn't have yet.|
+|`server/`|What a new server needs once: the database, its users and PostgreSQL's settings.|
+|`tests/`|The test that continuous integration runs on a new server.|
+
+## Changes
+
+- One file per change, in PostgreSQL's SQL. Its name is its number, in four digits, then what it does: `0002-create-news.sql`.
+- The files run once each, in the order of their numbers. No number is skipped.
+- A file that is merged is never edited, not even a comment: `apply-database.sh` compares its checksum and refuses it. The next change is the next number.
+- A change never breaks the version of the site before it.
+- Names carry their schema: `site.news`.
+- A change has no psql command, and doesn't begin or end a transaction: the script puts each one in its own.
 - No file holds data about a person, a password or a server's address.
+
+`./database/apply-database.sh` takes a lock, checks every file, then applies the new ones. The table `site.schema_change` has a line for each: its number, name, SHA-256 and time. The first error undoes the change it is in and ends the script. The changes before it stay, and the next run continues from there.
+
+## Users
+
+|User|Used by|Rights|
+|---|---|---|
+|`rdvba_owner`|The deployment|Owns the database, and the schemas `site` and `pub`|
+|`rdvba_site`|Nothing yet|Can read `pub`. In `site`, only what a change grants|
+|`rdvba_open`|The backend, for public routes|Can read `pub`|
+|`rdvba_blog`|The job that reads the blog's posts|In `site`, only what a change grants|
+
+`site` holds the tables, and `pub` the views that visitors' answers are read from. A view made in `pub` can be read by `rdvba_site` and `rdvba_open` at once. A table or a function of `site` can be used by its owner only, until its change grants a right.
+
+**A change that grants a right adds its line to [`tests/rights.txt`](tests/rights.txt).** The test compares that file with every right the three users have.
+
+## Setting up a server
+
+There is no password: PostgreSQL listens on the machine's own socket only, and recognizes the system's users.
+
+1. Make the system users `rdvba-deploy`, `rdvba-web` and `rdvba-blog`.
+2. In the folder of PostgreSQL's configuration, replace `pg_hba.conf` and `pg_ident.conf` with those of `server/`, and copy `server/rdvba.conf` to `conf.d`. Restart PostgreSQL.
+3. As the system user `postgres`, run `psql -X -f database/server/setup.sql`. Running it again puts the same settings back.
+4. As `rdvba-deploy`, run `./database/apply-database.sh`.
+
+## Tests
+
+`tests/test-database.sh` does those steps on a new server, then tries what each user can and can't do. It makes system users, so it runs in GitHub Actions only.

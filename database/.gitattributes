@@ -1,0 +1,2 @@
+# a change is known by its checksum, so its line endings are the same on every system.
+*.sql text eol=lf

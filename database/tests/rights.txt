@@ -1,0 +1,12 @@
+# Every right of the three users the site runs as, from the design. test-database.sh compares it with what PostgreSQL says:
+# a right that is missing here fails the test, as does one that PostgreSQL doesn't give. Lines are in any order.
+# A right on some columns has one line per column: "rdvba_site UPDATE column site.news.title".
+rdvba_open CONNECT database rdvba
+rdvba_open USAGE schema pub
+
+rdvba_site CONNECT database rdvba
+rdvba_site USAGE schema pub
+rdvba_site USAGE schema site
+
+rdvba_blog CONNECT database rdvba
+rdvba_blog USAGE schema site
