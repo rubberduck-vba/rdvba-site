@@ -3,11 +3,22 @@
   "Configuration": [],
   "ProjectInfo": {
     "Name": "Site",
-    "References": [],
+    "References": [ "RDWeb", "RDJson" ],
     "Modules": [
       "AboutController.cls",
       "AboutResponse.cls",
+      "ContentController.cls",
+      "ContentFiles.bas",
+      "ContentResponse.cls",
+      "Dates.bas",
       "HealthController.cls",
+      "Messages.bas",
+      "MessageWindow.cls",
+      "Pages.bas",
+      "SiteController.cls",
+      "SiteStatusResponse.cls",
+      "Switches.bas",
+      "SwitchResponse.cls",
       "Versions.bas"
     ],
     "OtherFiles": [],
