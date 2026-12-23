@@ -14,6 +14,9 @@ This project demonstrates the RDCore platform running in production; it serves a
  - [RDCore.Web](https://github.com/rubberduck-vba/RDCore.Web): the RDCore ASP.NET Core platform extension; supplies the RDWeb library.
  - [RDCore.VSCode](https://github.com/rubberduck-vba/RDCore.VSCode): a Visual Studio Code extension that supplies an RDCore LSP client.
 
+> [!IMPORTANT]
+> **License:** the code of this repository is licensed under the GNU General Public License, version 3 or any later version ([LICENSE-GPLv3.md](LICENSE-GPLv3.md)). The texts of the site's pages, the logo and the trademarks are not under it: all rights reserved. See [NOTICE.md](NOTICE.md). The license file reproduces the official text, in English. A French version of the license is available on request.
+
 <hr/>
 <p align='center'><img alt='Logo™ 9562-7303 Québec inc.' src='./assets/vector-ducky.svg' style='width:200px; align:center;' /></p>
 <h6 align='center'>V I V A T ❤️ C U C U M I S ™</h6>
