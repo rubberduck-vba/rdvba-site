@@ -1,4 +1,4 @@
-import question from '@fortawesome/fontawesome-free/svgs/solid/question.svg?raw';
+import question from '../icons/question.svg?raw';
 import { pageNamed } from '../../pages.ts';
 import { Card } from '../parts/Card.tsx';
 

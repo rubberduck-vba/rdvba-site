@@ -1,5 +1,5 @@
-import moon from '@fortawesome/fontawesome-free/svgs/solid/moon.svg?raw';
-import sun from '@fortawesome/fontawesome-free/svgs/solid/sun.svg?raw';
+import moon from '../icons/moon.svg?raw';
+import sun from '../icons/sun.svg?raw';
 import type { Language } from '../../pages.ts';
 import { Icon } from './Icon.tsx';
 

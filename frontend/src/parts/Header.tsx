@@ -1,9 +1,9 @@
-import bullhorn from '@fortawesome/fontawesome-free/svgs/solid/bullhorn.svg?raw';
-import cart from '@fortawesome/fontawesome-free/svgs/solid/cart-shopping.svg?raw';
-import info from '@fortawesome/fontawesome-free/svgs/solid/circle-info.svg?raw';
-import download from '@fortawesome/fontawesome-free/svgs/solid/download.svg?raw';
-import house from '@fortawesome/fontawesome-free/svgs/solid/house.svg?raw';
-import user from '@fortawesome/fontawesome-free/svgs/solid/user.svg?raw';
+import bullhorn from '../icons/bullhorn.svg?raw';
+import cart from '../icons/cart-shopping.svg?raw';
+import info from '../icons/circle-info.svg?raw';
+import download from '../icons/download.svg?raw';
+import house from '../icons/house.svg?raw';
+import user from '../icons/user.svg?raw';
 import { type Language, type PageName, pageNamed } from '../../pages.ts';
 import { company } from '../company.ts';
 import { Icon } from './Icon.tsx';
