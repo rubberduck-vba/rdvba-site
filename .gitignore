@@ -1,0 +1,22 @@
+# what rdc compose writes
+bin/
+*.rdcomposition
+
+# the platform and its downloads (tools/Get-Platform.ps1)
+/.platform/
+
+# settings with values never go in a commit; only an example does, with names and no values
+*.env
+.env*
+!*.env.example
+*.settings.*.json
+appsettings.*.json
+*.pfx
+*.pem
+*.key
+
+# editors, logs and test reports
+.vs/
+.vscode/
+*.log
+TestResults/
