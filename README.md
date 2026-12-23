@@ -14,6 +14,52 @@ This project demonstrates the RDCore platform running in production; it serves a
  - [RDCore.Web](https://github.com/rubberduck-vba/RDCore.Web): the RDCore ASP.NET Core platform extension; supplies the RDWeb library.
  - [RDCore.VSCode](https://github.com/rubberduck-vba/RDCore.VSCode): a Visual Studio Code extension that supplies an RDCore LSP client.
 
+## What works
+
+The backend answers two routes. Neither needs a user or a database.
+
+|Route|Answer|
+|---|---|
+|`GET /api/health`|`"up"`|
+|`GET /api/about`|The site's version, and the version of the RDCore platform that runs it: `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
+
+A route is a procedure of a class module, and annotations make it one. The essentials of [`HealthController`](backend/site/HealthController.cls):
+
+```vb
+'@Controller("api")
+Option Explicit
+
+'@HttpGet("health")
+'@AllowAnonymous
+Public Function Health() As String
+    Health = "up"
+End Function
+```
+
+|Folder|What it holds|
+|---|---|
+|`backend/site`|The backend, an RD-VBA project.|
+|`backend/tests`|Its tests, an RD-VBA project too, and the check of the running host.|
+|`content`, `database`, `deploy`|The pages' texts, the database's changes and the host's settings. Each has a README with its rules.|
+|`tools`|The scripts that get the platform and check the backend.|
+
+## Building from source
+
+With Git, PowerShell 7 and the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), on Linux or Windows (x64), from the repository root:
+
+```powershell
+./tools/Get-Platform.ps1
+./tools/Test-Backend.ps1
+```
+
+The first script gets the published platform, at the versions [`Versions.bas`](backend/site/Versions.bas) declares, into `.platform`. The second compiles the backend, runs its tests, and calls its routes on a local port. Then, to serve the backend yourself on Linux (on Windows, the host is `RDCore.Web.Host.exe`):
+
+```powershell
+./.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
+```
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change, and [SECURITY.md](SECURITY.md) how to report a vulnerability.
+
 > [!IMPORTANT]
 > **License:** the code of this repository is licensed under the GNU General Public License, version 3 or any later version ([LICENSE-GPLv3.md](LICENSE-GPLv3.md)). The texts of the site's pages, the logo and the trademarks are not under it: all rights reserved. See [NOTICE.md](NOTICE.md). The license file reproduces the official text, in English. A French version of the license is available on request.
 

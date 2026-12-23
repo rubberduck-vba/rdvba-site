@@ -14,6 +14,52 @@ Ce projet démontre la plateforme RDCore en production, où elle sert un API ASP
  - [RDCore.Web](https://github.com/rubberduck-vba/RDCore.Web): l'extension RDCore pour ASP.NET Core platform extension, qui fournit la librairie RDWeb.
  - [RDCore.VSCode](https://github.com/rubberduck-vba/RDCore.VSCode): une extension pour Visual Studio Code qui fournit un client LSP pour RDCore.
 
+## Ce qui fonctionne
+
+Le backend répond à deux routes. Aucune ne demande un utilisateur ou une base de données.
+
+|Route|Réponse|
+|---|---|
+|`GET /api/health`|`"up"`|
+|`GET /api/about`|La version du site, et celle de la plateforme RDCore qui l'exécute : `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
+
+Une route est une procédure d'un module de classe, et ce sont des annotations qui en font une. L'essentiel de [`HealthController`](backend/site/HealthController.cls) :
+
+```vb
+'@Controller("api")
+Option Explicit
+
+'@HttpGet("health")
+'@AllowAnonymous
+Public Function Health() As String
+    Health = "up"
+End Function
+```
+
+|Dossier|Contenu|
+|---|---|
+|`backend/site`|Le backend, un projet RD-VBA.|
+|`backend/tests`|Ses tests, un projet RD-VBA aussi, et la vérification de l'hôte en marche.|
+|`content`, `database`, `deploy`|Les textes des pages, les changements de la base de données et les paramètres de l'hôte. Chacun a un README avec ses règles, en anglais.|
+|`tools`|Les scripts qui obtiennent la plateforme et vérifient le backend.|
+
+## Compiler à partir des sources
+
+Avec Git, PowerShell 7 et le [SDK .NET 11](https://dotnet.microsoft.com/download/dotnet/11.0), sous Linux ou Windows (x64), à partir de la racine du référentiel :
+
+```powershell
+./tools/Get-Platform.ps1
+./tools/Test-Backend.ps1
+```
+
+Le premier script obtient la plateforme publiée, aux versions que [`Versions.bas`](backend/site/Versions.bas) déclare, dans `.platform`. Le second compile le backend, exécute ses tests, et appelle ses routes sur un port local. Ensuite, pour servir le backend vous-même sous Linux (sous Windows, l'hôte est `RDCore.Web.Host.exe`) :
+
+```powershell
+./.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
+```
+
+[CONTRIBUTING.md](CONTRIBUTING.md) dit comment proposer un changement, et [SECURITY.md](SECURITY.md) comment signaler une faille.
+
 > [!IMPORTANT]
 > **Licence :** le code de ce référentiel est sous licence publique générale GNU, version 3 ou toute version ultérieure ([LICENSE-GPLv3.md](LICENSE-GPLv3.md)). Les textes des pages du site, le logo et les marques de commerce n'en font pas partie : tous droits réservés. Voir [NOTICE.md](NOTICE.md). Le fichier de licence reproduit le texte officiel, en anglais. Une version française de la licence est disponible sur demande.
 
