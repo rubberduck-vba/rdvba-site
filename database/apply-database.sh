@@ -6,7 +6,7 @@
 # Each change is one transaction with its line in site.schema_change: the first error undoes its change and ends the script.
 set -euo pipefail
 export LC_ALL=C
-export PGUSER=${PGUSER:-rdvba_owner} PGDATABASE=${PGDATABASE:-rdvba}
+export PGUSER=${PGUSER:-rdvba_owner} PGDATABASE=${PGDATABASE:-rdvba} PGCLIENTENCODING=UTF8
 
 fail() {
     echo "apply-database: $1" >&2

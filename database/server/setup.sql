@@ -19,8 +19,8 @@ ALTER ROLE rdvba_site SET lock_timeout = '2s';
 ALTER ROLE rdvba_open SET lock_timeout = '2s';
 ALTER ROLE rdvba_blog SET lock_timeout = '2s';
 
--- the locale is written here, so that lower case and sorting don't depend on the server.
-SELECT 'CREATE DATABASE rdvba OWNER rdvba_owner TEMPLATE template0 ENCODING ''UTF8'' LOCALE ''C.UTF-8'''
+-- PostgreSQL's own locale: lower case and sorting stay the same when the system changes.
+SELECT 'CREATE DATABASE rdvba OWNER rdvba_owner TEMPLATE template0 ENCODING ''UTF8'' LOCALE_PROVIDER builtin LOCALE ''C.UTF-8'''
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'rdvba')
 \gexec
 

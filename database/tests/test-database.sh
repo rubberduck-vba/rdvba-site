@@ -149,6 +149,8 @@ recorded=$(for change in "${changes[@]}"; do
 done)
 allowed rdvba_owner 'each change has its line, with its checksum' "$recorded" "SELECT name || ' ' || sha256 FROM site.schema_change ORDER BY number"
 
+allowed rdvba_owner 'accented letters have a lower case' 'éçœ' "SELECT lower('ÉÇŒ')"
+
 # --- who connects
 
 no_way_in rdvba-web 'Peer authentication failed' --username=rdvba_site --dbname=rdvba
@@ -208,13 +210,13 @@ answer=$(as rdvba-deploy psql --no-psqlrc --no-password --username=rdvba_owner -
 INSERT INTO site.test_item (id, title) VALUES (\$1, \$2) \\bind 3 '$marker' \\g
 SQL
 )
-sudo cat "$log" >server.log
-if [[ $answer == *"DETAIL:  Failing row contains"*"$marker"* ]] && grep -q 'violates not-null constraint' server.log; then
+logged=$(sudo cat "$log")
+if [[ $answer == *"DETAIL:  Failing row contains"*"$marker"* ]] && [[ $logged == *'violates not-null constraint'* ]]; then
     passed 'an error that quotes a row reached the log'
 else
     failed 'an error that quotes a row reached the log' "$answer"
 fi
-if grep -qE "DETAIL:|$marker" server.log; then failed 'the log quotes no row'; else passed 'the log quotes no row'; fi
+if [[ $logged == *'DETAIL:'* || $logged == *"$marker"* ]]; then failed 'the log quotes no row'; else passed 'the log quotes no row'; fi
 allowed postgres 'the log has no parameter' '0' 'SHOW log_parameter_max_length'
 allowed postgres 'the log has no parameter of an error' '0' 'SHOW log_parameter_max_length_on_error'
 
@@ -231,7 +233,13 @@ lines='SELECT count(*) FROM site.schema_change'
 echo 'CREATE TABLE site.test_first (id integer);' >"next/$first-first.sql"
 printf '%s\n' 'CREATE TABLE site.test_second (id integer);' 'SELECT 1 / 0;' >"next/$second-second.sql"
 echo 'CREATE TABLE site.test_third (id integer);' >"next/$third-third.sql"
-if found=$(apply "$work/next" 2>&1); then failed 'an error in a change fails the script' "$found"; else passed 'an error in a change fails the script'; fi
+if found=$(apply "$work/next" 2>&1); then
+    failed 'an error in a change fails the script' "it was applied: $found"
+elif [[ $found == *'division by zero'* ]]; then
+    passed 'an error in a change fails the script'
+else
+    failed 'an error in a change fails the script' "$found"
+fi
 allowed rdvba_owner 'the change before the error is there' 't' "SELECT to_regclass('site.test_first') IS NOT NULL"
 allowed rdvba_owner 'nothing of the change with the error is there' 't' "SELECT to_regclass('site.test_second') IS NULL"
 allowed rdvba_owner 'nor the change after it' 't' "SELECT to_regclass('site.test_third') IS NULL"
