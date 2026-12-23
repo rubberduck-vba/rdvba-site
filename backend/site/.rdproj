@@ -3,7 +3,7 @@
   "Configuration": [],
   "ProjectInfo": {
     "Name": "Site",
-    "References": [],
+    "References": [ "RDWeb" ],
     "Modules": [
       "AboutController.cls",
       "AboutResponse.cls",

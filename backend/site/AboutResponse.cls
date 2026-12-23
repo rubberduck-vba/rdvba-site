@@ -13,12 +13,14 @@ Attribute VB_Description = "The JSON object GET /api/about answers: a member for
 '@Exposed
 Option Explicit
 
+' JSON has each member as its property's name is written, and the site's JSON names start in lower case.
+
 '@Description("The site's version.")
-Public Property Get Site() As String
-    Site = Versions.SiteVersion
+Public Property Get site() As String
+    site = Versions.SiteVersion
 End Property
 
 '@Description("The version of the RDCore platform the site runs on.")
-Public Property Get Platform() As String
-    Platform = Versions.PlatformVersion
+Public Property Get platform() As String
+    platform = Versions.PlatformVersion
 End Property

@@ -16,6 +16,7 @@ Option Explicit
 
 '@Description("The site's version, and the version of the RDCore platform that runs it.")
 '@HttpGet("about")
+'@AllowAnonymous
 Public Function About() As AboutResponse
     Set About = New AboutResponse
 End Function

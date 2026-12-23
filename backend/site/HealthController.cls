@@ -16,6 +16,7 @@ Option Explicit
 
 '@Description("Answers up: the host reached the program, and a machine ran it.")
 '@HttpGet("health")
+'@AllowAnonymous
 Public Function Health() As String
     Health = "up"
 End Function
