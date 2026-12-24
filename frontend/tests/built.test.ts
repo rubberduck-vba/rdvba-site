@@ -4,7 +4,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { fileOf, languages, pages } from '../pages.ts';
+import { fileOf, languages, pageNamed, pages } from '../pages.ts';
+import { site } from '../src/company.ts';
 import { policyProblems, tagsOf } from '../src/policy.ts';
 
 const folder = join(import.meta.dirname, '../dist');
@@ -15,6 +16,10 @@ const files = new Map(readdirSync(folder, { recursive: true, withFileTypes: true
 const htmlFiles = [...files].filter(([name]) => name.endsWith('.html')).map(([name, bytes]) => ({ name, html: bytes.toString('utf8') }));
 
 const own = (address: string | undefined) => address !== undefined && /^\/(?!\/)/.test(address);
+
+/** The files an image can load: its src, and those of its srcset. */
+const picturesOf = (attributes: ReadonlyMap<string, string>) =>
+    [attributes.get('src'), ...(attributes.get('srcset')?.split(',').map(entry => entry.trim().split(/\s+/)[0]) ?? [])];
 
 /** The file an address of the site gives, or undefined. */
 function resolve(address: string): string | undefined {
@@ -34,6 +39,56 @@ test('every address has its file, in its language', () => {
     assert.ok(files.has('404.html'));
 });
 
+test('each address tells search engines what it is, and where its other language is', () => {
+    for (const page of pages) {
+        for (const language of languages) {
+            for (const address of page.addresses[language]) {
+                const html = files.get(fileOf(address))!.toString('utf8');
+                const tags = tagsOf(html);
+                const link = (rel: string, hreflang?: string) => tags.find(({ name, attributes }) =>
+                    name === 'link' && attributes.get('rel') === rel && attributes.get('hreflang') === hreflang)?.attributes.get('href');
+                const meta = (name: string) => tags.find(({ attributes }) =>
+                    attributes.get('name') === name || attributes.get('property') === name)?.attributes.get('content');
+
+                assert.match(html, /<title>[^<]{3,} \| rubberduckvba\.ca<\/title>/, address);
+                assert.ok(meta('description'), `${address} has no description`);
+                assert.equal(link('canonical'), site + page.addresses[language][0], address);
+                for (const each of languages) assert.equal(link('alternate', each), site + page.addresses[each][0], address);
+                assert.equal(meta('robots'), page.unlisted ? 'noindex' : undefined, address);
+                assert.ok(resolve(meta('og:image')!.slice(site.length)), `${address} has no preview image`);
+            }
+        }
+    }
+});
+
+test('the site map has the main address of each listed page, and robots.txt gives its address', () => {
+    const listed = pages.filter(page => !page.unlisted).flatMap(page => languages.map(language => site + page.addresses[language][0]));
+    const map = files.get('sitemap.xml')!.toString('utf8');
+    assert.deepEqual([...map.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]).sort(), listed.sort());
+    assert.match(files.get('robots.txt')!.toString('utf8'), new RegExp(`^Sitemap: ${site}/sitemap\\.xml\r?$`, 'm'));
+});
+
+test('the contact page has the company\'s legal name, number and addresses, in both languages', () => {
+    const emails = { fr: 'confidentialite@rubberduckvba.ca', en: 'privacy@rubberduckvba.ca' };
+    for (const language of languages) {
+        for (const address of pageNamed('contact').addresses[language]) {
+            const main = /<main[\s\S]*<\/main>/.exec(files.get(fileOf(address))!.toString('utf8').replaceAll('&#x27;', '\''))![0];
+            for (const detail of [
+                '9562-7303 Québec inc.', '275-1055 RUE LUCIEN-L\'ALLIER', 'MONTREAL, QC H3G 3C4',
+                'admin@rubberduckvba.ca', 'support@rubberduckvba.ca', emails[language],
+            ]) assert.ok(main.includes(detail), `${address}: ${detail}`);
+        }
+    }
+});
+
+test('each page has one main title, and skips no level of heading', () => {
+    for (const { name, html } of htmlFiles) {
+        const levels = tagsOf(html).flatMap(tag => /^h[1-6]$/.test(tag.name) ? [Number(tag.name[1])] : []);
+        assert.equal(levels.filter(level => level === 1).length, 1, name);
+        levels.forEach((level, index) => assert.ok(level <= (levels[index - 1] ?? 0) + 1, `${name}: h${level} after h${levels[index - 1]}`));
+    }
+});
+
 test('the security policy blocks nothing', () => {
     for (const { name, html } of htmlFiles) assert.deepEqual(policyProblems(html), [], name);
 });
@@ -42,7 +97,7 @@ test('no link or file of the site is missing', () => {
     const missing = htmlFiles.flatMap(({ name, html }) => {
         const tags = tagsOf(html);
         const ids = new Set(tags.map(tag => tag.attributes.get('id')));
-        return tags.flatMap(({ name: tag, attributes }) => [attributes.get('href'), attributes.get('src')]
+        return tags.flatMap(({ name: tag, attributes }) => [attributes.get('href'), ...picturesOf(attributes)]
             .filter(address => address !== undefined)
             .filter(address => own(address) ? !resolve(address)
                 : address.startsWith('#') ? !ids.has(address.slice(1))
@@ -68,7 +123,8 @@ test('the weights are under their limits', t => {
 
         const scripts = sum(loaded(['script', 'src'], ['link', 'href', 'modulepreload']));
         const styles = sum(loaded(['link', 'href', 'stylesheet']));
-        const images = loaded(['img', 'src']);
+        const images = [...new Set(tags.filter(tag => tag.name === 'img').flatMap(tag => picturesOf(tag.attributes)))]
+            .map(address => resolve(address!)!);
         assert.ok(scripts > 0 && scripts <= limits.scripts, `${name}: ${scripts} bytes of scripts`);
         assert.ok(styles > 0 && styles <= limits.styles, `${name}: ${styles} bytes of styles`);
         for (const image of images) assert.ok(weigh(image) <= limits.image, `${image}: ${weigh(image)} bytes`);

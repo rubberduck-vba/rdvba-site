@@ -9,6 +9,10 @@ const prefer = (page: Page, key: string, value: string) =>
 
 const theme = (page: Page) => page.locator('html').getAttribute('data-bs-theme');
 
+/** Opens the texts that unfold, so that they are checked too. */
+const unfold = (page: Page) =>
+    page.evaluate(() => { for (const fold of document.querySelectorAll<HTMLDetailsElement>('main details')) fold.open = true; });
+
 for (const colours of ['light', 'dark']) {
     for (const listed of pages) {
         for (const language of languages) {
@@ -22,6 +26,7 @@ for (const colours of ['light', 'dark']) {
                 await page.goto(address);
 
                 expect(await theme(page)).toBe(colours);
+                await unfold(page);
                 const { violations } = await new AxeBuilder({ page }).withTags(accessibility).analyze();
                 expect(violations.map(violation => `${violation.id}: ${violation.nodes[0]?.html}`)).toEqual([]);
                 expect(errors).toEqual([]);
@@ -29,6 +34,17 @@ for (const colours of ['light', 'dark']) {
         }
     }
 }
+
+test('no page is wider than a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    for (const listed of pages) {
+        for (const language of languages) {
+            await page.goto(listed.addresses[language][0]);
+            await unfold(page);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth), page.url()).toBeLessThanOrEqual(375);
+        }
+    }
+});
 
 test('an unknown address is a 404 with a page', async ({ page }) => {
     const answer = await page.goto('/no-such-page');
@@ -90,7 +106,7 @@ test.describe('without scripts', () => {
 
     test('the narrow header and its menu open', async ({ page }) => {
         await page.goto('/about');
-        const link = page.getByRole('link', { name: pageNamed('roadmap').title.en });
+        const link = page.locator('header').getByRole('link', { name: pageNamed('roadmap').title.en });
         await expect(link).toBeHidden();
         await page.locator('.nav-fold > summary').click();
         await page.locator('details[data-menu] > summary').click();
