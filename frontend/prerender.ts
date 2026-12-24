@@ -4,8 +4,7 @@ import { text } from 'node:stream/consumers';
 import { createElement } from 'react';
 import { prerenderToNodeStream } from 'react-dom/static';
 import type { Manifest } from 'vite';
-import { fileOf, languages, pages } from './pages.ts';
-import { site } from './src/company.ts';
+import { fileOf, languages, pages, urlOf } from './pages.ts';
 import { type Assets, Document, type DocumentProps } from './src/Document.tsx';
 import { NotFound, notFoundTitle } from './src/pages/NotFound.tsx';
 import { components } from './src/pages/index.tsx';
@@ -46,7 +45,7 @@ async function write(file: string, html: string) {
 /** Each listed page, by its main address in each language. */
 function sitemap(): string {
     const locations = pages.filter(page => !page.unlisted)
-        .flatMap(page => languages.map(language => `  <url><loc>${site}${page.addresses[language][0]}</loc></url>`));
+        .flatMap(page => languages.map(language => `  <url><loc>${urlOf(page, language)}</loc></url>`));
     return [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...locations, '</urlset>', '',

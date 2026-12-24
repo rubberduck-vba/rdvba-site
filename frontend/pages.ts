@@ -1,6 +1,10 @@
+import { company, site } from './src/company.ts';
+
 export type Language = 'fr' | 'en';
 
 export const languages: readonly Language[] = ['fr', 'en'];
+
+export const otherLanguage = (language: Language): Language => (language === 'fr' ? 'en' : 'fr');
 
 /** A text of the site. The type requires both languages. */
 export type Text = Readonly<Record<Language, string>>;
@@ -127,19 +131,25 @@ export const pages: readonly Page[] = [
         name: 'contact',
         title: { fr: 'Nous joindre', en: 'Contact us' },
         description: {
-            fr: 'Les adresses courriel et l\'adresse postale de 9562-7303 Québec inc., et comment signaler une vulnérabilité.',
-            en: 'The email and mailing addresses of 9562-7303 Québec inc., and how to report a vulnerability.',
+            fr: `Les adresses courriel et l'adresse postale de ${company.name}, et comment signaler une vulnérabilité.`,
+            en: `The email and mailing addresses of ${company.name}, and how to report a vulnerability.`,
         },
         addresses: { fr: ['/nous-joindre'], en: ['/contact', '/contact-us'] },
     },
 ];
 
-/** A page by its name. For the downloads, the one that opens no category. */
-export function pageNamed(name: PageName): Page {
-    const page = pages.find(page => page.name === name && page.category === undefined);
-    if (!page) throw new Error(`No page is named ${name}.`);
+/** A page by its name. For the downloads, the one that opens the category, or none. */
+export function pageNamed(name: PageName, category?: string): Page {
+    const page = pages.find(page => page.name === name && page.category === category);
+    if (!page) throw new Error(`No page is named ${[name, category].filter(Boolean).join('/')}.`);
     return page;
 }
+
+/** The main address of a page, for a link of the site. */
+export const addressOf = (page: Page, language: Language) => page.addresses[language][0];
+
+/** The same with the site's name, for search engines and shared links. */
+export const urlOf = (page: Page, language: Language) => site + addressOf(page, language);
 
 /** The file a web server gives for an address: /about is about.html. */
 export const fileOf = (address: string) => (address === '/' ? 'index.html' : `${address.slice(1)}.html`);

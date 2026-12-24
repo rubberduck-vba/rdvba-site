@@ -4,8 +4,8 @@ import info from '../icons/circle-info.svg?raw';
 import download from '../icons/download.svg?raw';
 import house from '../icons/house.svg?raw';
 import user from '../icons/user.svg?raw';
-import { type Language, type PageName, pageNamed } from '../../pages.ts';
-import { company } from '../company.ts';
+import { type Language, otherLanguage, type PageName, pageNamed } from '../../pages.ts';
+import { company, siteName } from '../company.ts';
 import { Icon } from './Icon.tsx';
 import { Live } from './Live.tsx';
 import { ThemedLogo } from './Logo.tsx';
@@ -36,7 +36,7 @@ export interface HeaderProps {
 }
 
 export function Header({ language, current, otherAddress }: HeaderProps) {
-    const other: Language = language === 'fr' ? 'en' : 'fr';
+    const other = otherLanguage(language);
     const linkTo = (name: PageName) => ({
         href: pageNamed(name).addresses[language][0],
         'aria-current': name === current ? 'page' as const : undefined,
@@ -47,7 +47,7 @@ export function Header({ language, current, otherAddress }: HeaderProps) {
             <nav className="navbar navbar-expand-lg border-bottom mx-2 px-3" aria-label={texts.navigation[language]}>
                 <a className="navbar-brand" href={pageNamed('home').addresses[language][0]}>
                     <ThemedLogo width={72} alt="" />
-                    <strong className="d-block fs-3 lh-sm opacity-75">rubberduckvba.ca</strong>
+                    <strong className="d-block fs-3 lh-sm opacity-75">{siteName}</strong>
                     <small className="d-block fs-6 text-body-secondary">{company.name}</small>
                 </a>
                 <details className="nav-fold d-lg-none">

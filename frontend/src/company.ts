@@ -1,6 +1,7 @@
 import type { Text } from '../pages.ts';
 
-export const site = 'https://rubberduckvba.ca';
+export const siteName = 'rubberduckvba.ca';
+export const site = `https://${siteName}`;
 
 const legalName = '9562-7303 Québec inc.';
 
@@ -15,6 +16,8 @@ export const company = {
     logo: `${site}/images/vector-ducky.svg`,
 } as const;
 
+const inBoth = (text: string): Text => ({ fr: text, en: text });
+
 /** How to reach the company, for the contact page. */
 export const contactDetails: {
     readonly emails: readonly { readonly label: Text; readonly address: Text }[];
@@ -22,16 +25,16 @@ export const contactDetails: {
 } = {
     emails: [
         {
-            label: { fr: 'Administration', en: 'Administration' },
-            address: { fr: 'admin@rubberduckvba.ca', en: 'admin@rubberduckvba.ca' },
+            label: inBoth('Administration'),
+            address: inBoth(`admin@${siteName}`),
         },
         {
             label: { fr: 'Soutien technique', en: 'Technical support' },
-            address: { fr: 'support@rubberduckvba.ca', en: 'support@rubberduckvba.ca' },
+            address: inBoth(`support@${siteName}`),
         },
         {
             label: { fr: 'Confidentialité', en: 'Privacy' },
-            address: { fr: 'confidentialite@rubberduckvba.ca', en: 'privacy@rubberduckvba.ca' },
+            address: { fr: `confidentialite@${siteName}`, en: `privacy@${siteName}` },
         },
     ],
     mail: [legalName, '275-1055 RUE LUCIEN-L\'ALLIER', 'MONTREAL, QC H3G 3C4'],
