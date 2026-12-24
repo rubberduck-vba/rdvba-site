@@ -1,40 +1,20 @@
 #!/usr/bin/env bash
-# Sets up a PostgreSQL server as the README says, applies the changes, and tries what each user can and can't do. All its data is invented.
-# It makes system users and a server, so it runs on GitHub's machines only.
+# Makes the database as the README says, applies the changes, and tries what each user can and can't do. All its data is invented.
+# It runs as root in the container that set-up-server.sh has set up, in GitHub Actions only.
 set -euo pipefail
 export LC_ALL=C
 umask 022
 
-[[ ${GITHUB_ACTIONS:-} == true ]] || { echo 'test-database: this makes system users and a server. It runs in GitHub Actions only.' >&2; exit 1; }
+[[ ${GITHUB_ACTIONS:-} == true ]] || { echo 'test-database: this makes a database and its users. It runs in GitHub Actions only.' >&2; exit 1; }
 
 source=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d)
 chmod 755 "$work"
 cp -r "$source" "$work/database"
 cd "$work"
-port=5433
+log=/var/log/postgresql/rdvba.log
 failures=0
-
-# --- the server
-
-version=$(find /usr/lib/postgresql -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -n | tail -n 1)
-settings="/etc/postgresql/$version/rdvba"
-log="/var/log/postgresql/postgresql-$version-rdvba.log"
-echo "PostgreSQL $version"
-
-for user in rdvba-deploy rdvba-web rdvba-blog rdvba-test; do
-    sudo useradd --system --no-create-home "$user"
-done
-
-# rdvba_site has no line of its own yet. Only this test's user can be it.
-cp database/server/pg_ident.conf test_ident.conf
-echo 'rdvba rdvba-test rdvba_site' >>test_ident.conf
-
-sudo pg_createcluster --port "$port" "$version" rdvba
-sudo install -o postgres -g postgres -m 640 database/server/pg_hba.conf "$settings/pg_hba.conf"
-sudo install -o postgres -g postgres -m 640 test_ident.conf "$settings/pg_ident.conf"
-sudo install -o postgres -g postgres -m 644 database/server/rdvba.conf "$settings/conf.d/rdvba.conf"
-sudo pg_ctlcluster "$version" rdvba start
+postgres --version
 
 # --- helpers
 
@@ -42,7 +22,7 @@ declare -A system_user=([rdvba_owner]=rdvba-deploy [rdvba_open]=rdvba-web [rdvba
 
 # as <system user> <command...>
 as() {
-    sudo -u "$1" env PGHOST=/var/run/postgresql PGPORT="$port" "${@:2}"
+    runuser -u "$1" -- env PGHOST=/var/run/postgresql "${@:2}"
 }
 
 passed() {
@@ -210,7 +190,12 @@ answer=$(as rdvba-deploy psql --no-psqlrc --no-password --username=rdvba_owner -
 INSERT INTO site.test_item (id, title) VALUES (\$1, \$2) \\bind 3 '$marker' \\g
 SQL
 )
-logged=$(sudo cat "$log")
+# the server writes its log after it answers, so the error's own line is waited for.
+for _ in {1..50}; do
+    logged=$(cat "$log")
+    [[ $logged != *'violates not-null constraint'* ]] || break
+    sleep 0.2
+done
 if [[ $answer == *"DETAIL:  Failing row contains"*"$marker"* ]] && [[ $logged == *'violates not-null constraint'* ]]; then
     passed 'an error that quotes a row reached the log'
 else
@@ -299,7 +284,7 @@ allowed rdvba_owner 'and the change was applied once' "$((count + 4))" "$lines"
 
 if [[ $failures -gt 0 ]]; then
     echo "$failures failed. The end of the server's log:"
-    sudo tail -n 40 "$log"
+    tail -n 40 "$log"
     exit 1
 fi
 echo 'Everything passed.'

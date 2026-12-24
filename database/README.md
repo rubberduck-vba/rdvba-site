@@ -45,4 +45,4 @@ There is no password: PostgreSQL listens on the machine's own socket only, and r
 
 ## Tests
 
-`tests/test-database.sh` does those steps on a new server, then tries what each user can and can't do. It makes system users, so it runs in GitHub Actions only.
+Continuous integration starts PostgreSQL in a container. `tests/set-up-server.sh` does steps 1 and 2 in it. `tests/test-database.sh` does steps 3 and 4, then tries what each user can and can't do. It all runs in GitHub Actions only.

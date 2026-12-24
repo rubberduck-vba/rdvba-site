@@ -1,4 +1,4 @@
-# Checks the backend on a published RDCore platform. It deploys nothing, and its jobs are given no secret.
+# Checks the backend on a published RDCore platform, and the database's changes on a new PostgreSQL server. It deploys nothing, and its jobs are given no secret.
 name: Build and Test
 
 on:
@@ -55,3 +55,50 @@ jobs:
 
       - name: Compile, test and serve the backend
         run: ./tools/Test-Backend.ps1
+
+  # a job's services start before its steps, so the server's password is made in a job before it.
+  database-password:
+    name: Database password
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      value: ${{ steps.make.outputs.value }}
+    steps:
+      - id: make
+        name: Make a password for this run
+        run: echo "value=$(openssl rand -hex 24)" >> "$GITHUB_OUTPUT"
+
+  database:
+    name: Database
+    needs: database-password
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      # it publishes no port. PostgreSQL's image wants a password to start, and nothing connects with it.
+      postgres:
+        image: postgres@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579 # 18.7
+        env:
+          POSTGRES_PASSWORD: ${{ needs.database-password.outputs.value }}
+        # over the network, because the image's first start answers on its socket before it is done.
+        options: >-
+          --health-cmd "pg_isready --host=127.0.0.1"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the scripts
+        run: shellcheck database/*.sh database/tests/*.sh
+
+      - name: Set up the server
+        env:
+          SERVER: ${{ job.services.postgres.id }}
+        run: ./database/tests/set-up-server.sh "$SERVER"
+
+      - name: Apply the changes, and try each user's rights
+        env:
+          SERVER: ${{ job.services.postgres.id }}
+        run: docker exec --env GITHUB_ACTIONS "$SERVER" /srv/database/tests/test-database.sh
