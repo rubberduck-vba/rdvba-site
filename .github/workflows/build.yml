@@ -226,7 +226,7 @@ jobs:
           SERVER: ${{ job.services.postgres.id }}
         run: ./database/tests/set-up-server.sh "$SERVER"
 
-      - name: Apply the changes, and try each user's rights
+      - name: Apply the changes, and try each user's rights and the blog's job
         env:
           SERVER: ${{ job.services.postgres.id }}
         run: docker exec --env GITHUB_ACTIONS "$SERVER" /srv/database/tests/test-database.sh
@@ -242,7 +242,7 @@ jobs:
           name: release
           path: ${{ runner.temp }}/release
 
-      - name: Ask the release for the downloads
+      - name: Ask the release what it reads from the database
         env:
           SERVER: ${{ job.services.postgres.id }}
-        run: ./database/tests/test-downloads.sh "$SERVER" "$RUNNER_TEMP/release/release.tar.gz"
+        run: ./database/tests/test-routes.sh "$SERVER" "$RUNNER_TEMP/release/release.tar.gz"

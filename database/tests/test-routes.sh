@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Runs a release on the server that set-up-server.sh and test-database.sh have set up, and asks the downloads' routes. All its data is invented.
+# Runs a release on the server that set-up-server.sh and test-database.sh have set up, and asks the routes that read it. All its data is invented.
 # The release runs in the server's container as rdvba-web, with its own settings, so it connects as it does on a server: on PostgreSQL's socket, with no password.
-# It empties the downloads first, and leaves the server where nothing can connect. It runs in GitHub Actions only, on a machine that has the .NET runtime.
-# usage: test-downloads.sh <container> <release.tar.gz>
+# It empties the downloads and the blog's posts first, and leaves the server where nothing can connect. It runs in GitHub Actions only, on a machine that has the .NET runtime.
+# usage: test-routes.sh <container> <release.tar.gz>
 set -euo pipefail
 export LC_ALL=C
 umask 022
 
-[[ ${GITHUB_ACTIONS:-} == true ]] || { echo 'test-downloads: this empties a database. It runs in GitHub Actions only.' >&2; exit 1; }
+[[ ${GITHUB_ACTIONS:-} == true ]] || { echo 'test-routes: this empties a database. It runs in GitHub Actions only.' >&2; exit 1; }
 
 server=$1
 archive=$2
@@ -154,6 +154,41 @@ same 'a draft still has none' '404 ' "$(item draft.zip)"
 same 'neither does a file there is not' '404 ' "$(item no-such-file.zip)"
 same "SQL in a file's name is a name" '404 ' "$(item 'x%27%20OR%20%271%27=%271')"
 
+# --- the blog's posts
+
+# posts: the status of the answer, then its JSON with the members of each object in order
+posts() {
+    curl --silent --max-time 30 --output "$work/answer.json" --write-out '%{http_code}\n' "$address/api/blog/latest"
+    jq --sort-keys . "$work/answer.json"
+}
+
+sql rdvba-deploy rdvba_owner <<'SQL'
+DELETE FROM site.blog_post;
+SQL
+same 'with no post, the list is empty' "200"$'\n'"$(jq --null-input --sort-keys '{items: []}')" "$(posts)"
+
+# added out of order: two older than the ten that are answered, eight days of January, and two at one same moment, which their addresses order.
+sql rdvba-deploy rdvba_owner <<'SQL'
+\encoding UTF8
+INSERT INTO site.blog_post (url, title, posted_at)
+SELECT 'https://rubberduckvba.blog/invented/' || day || '/', 'Day ' || day, make_timestamptz(2026, 1, day, 12, 0, 0, 'UTC')
+FROM generate_series(1, 8) AS day;
+INSERT INTO site.blog_post (url, title, posted_at) VALUES
+    ('https://rubberduckvba.blog/invented/old/', 'Old', '2025-01-01 12:00:00+00'),
+    ('https://rubberduckvba.blog/invented/b/', 'The second of one moment', '2026-02-01 05:30:00+02'),
+    ('https://rubberduckvba.blog/invented/older/', 'Older', '2024-01-01 12:00:00+00'),
+    ('https://rubberduckvba.blog/invented/a/', 'Le "canard" de l''été : <b>gras</b> & \ /', '2026-02-01 03:30:00+00');
+SQL
+
+# the shape of frontend/src/api.ts, every member of it: the ten newest, newest first.
+expected=$(jq --null-input --sort-keys '
+    def post(path; title; at): {title: title, url: ("https://rubberduckvba.blog/invented/" + path + "/"), postedAt: at};
+    {items: ([
+        post("a"; "Le \"canard\" de l\u0027été : <b>gras</b> & \\ /"; "2026-02-01T03:30:00Z"),
+        post("b"; "The second of one moment"; "2026-02-01T03:30:00Z")
+    ] + [range(8; 0; -1) | post(tostring; "Day " + tostring; "2026-01-0" + tostring + "T12:00:00Z")])}')
+same 'the list has the ten newest posts, field by field' "200"$'\n'"$expected" "$(posts)"
+
 # --- the database out of reach
 
 # nothing can connect without the socket's file where it was, and the connections that the site keeps open are closed.
@@ -169,5 +204,6 @@ out_of_reach() {
 }
 out_of_reach 'without its database, the list is an error, and not an empty one' downloads/categories
 out_of_reach "and a file's address is an error, and not a missing file" downloads/item/tool.zip
+out_of_reach 'and the posts are an error, and not an empty list' blog/latest
 same 'the other routes answer' '"up"' "$(curl --silent --max-time 30 "$address/api/health")"
 echo 'Everything passed.'

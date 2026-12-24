@@ -23,4 +23,5 @@ Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
     services.AddScoped ISwitches, DefaultSwitches
     services.AddScoped IPublicDatabase, PublicDatabase
     services.AddScoped IDownloads, SqlDownloads
+    services.AddScoped IPosts, SqlPosts
 End Sub

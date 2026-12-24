@@ -6,8 +6,8 @@ Publishes the content, starts the RDWeb host with the composed backend on a free
 The tests of this folder run the controllers' code; this check runs what serves it. It asks GET /api/health and GET /api/about over HTTP, and compares the
 versions /api/about gives with the ones the site declares (backend/site/Versions.bas) and with the RDCore runtime the host has loaded.
 Test-Content.ps1 then asks the routes that need no database. The host is started as deploy/README.md says: with SITE_RELEASE, the folder the content is
-published to, a temporary one here, in UTC, and with the one name it answers to. Its database is an address where no server answers, so the downloads'
-routes must be errors that say nothing of it: database/tests/test-downloads.sh asks them on a real one. A host with a wrong SITE_RELEASE, or with no
+published to, a temporary one here, in UTC, and with the one name it answers to. Its database is an address where no server answers, so the routes
+that read it must be errors that say nothing of it: database/tests/test-routes.sh asks them on a real one. A host with a wrong SITE_RELEASE, or with no
 database in its settings, must not start.
 
 .PARAMETER PlatformRoot
@@ -91,7 +91,7 @@ try
     & (Join-Path $PSScriptRoot 'Test-Content.ps1') -Address $address -Release $release
 
     # the database can't be reached: an error, and neither an empty list nor a missing file. The answer says nothing of the database.
-    foreach ($path in 'downloads/categories', 'downloads/item/tool.zip')
+    foreach ($path in 'downloads/categories', 'downloads/item/tool.zip', 'blog/latest')
     {
         $lines = @(curl --silent --show-error --max-time 30 --write-out '\n%{http_code}' "$address/api/$path")
         if ($LASTEXITCODE -ne 0) { throw "GET /api/${path}: curl ended with exit code $LASTEXITCODE." }

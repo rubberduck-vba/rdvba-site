@@ -10,6 +10,7 @@
     ],
     "Modules": [
       "AboutControllerTests.bas",
+      "BlogControllerTests.bas",
       "ContentControllerTests.bas",
       "DefaultSwitchesTests.bas",
       "DownloadsControllerTests.bas",
@@ -17,6 +18,7 @@
       "FakeContentStore.cls",
       "FakeDownloads.cls",
       "FakePages.cls",
+      "FakePosts.cls",
       "FakeSwitches.cls",
       "HealthControllerTests.bas",
       "PagesTests.bas",
