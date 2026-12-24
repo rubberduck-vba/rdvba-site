@@ -6,6 +6,8 @@ rdvba_open USAGE schema pub
 rdvba_open SELECT pub.blog_post
 rdvba_open SELECT pub.download
 rdvba_open SELECT pub.download_category
+rdvba_open SELECT pub.message
+rdvba_open SELECT pub.switch
 
 rdvba_site CONNECT database rdvba
 rdvba_site USAGE schema pub
@@ -13,6 +15,8 @@ rdvba_site USAGE schema site
 rdvba_site SELECT pub.blog_post
 rdvba_site SELECT pub.download
 rdvba_site SELECT pub.download_category
+rdvba_site SELECT pub.message
+rdvba_site SELECT pub.switch
 
 rdvba_blog CONNECT database rdvba
 rdvba_blog USAGE schema site

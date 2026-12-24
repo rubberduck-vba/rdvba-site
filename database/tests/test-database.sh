@@ -446,6 +446,61 @@ breaks_rule 'a post elsewhere' 23514 "UPDATE site.blog_post SET url = 'https://e
 breaks_rule 'a post with no title' 23514 "UPDATE site.blog_post SET title = ' ' WHERE url = '$home/long/'"
 breaks_rule 'a title of 301 characters' 23514 "UPDATE site.blog_post SET title = title || 'a' WHERE url = '$home/long/'"
 
+# --- the message and the switches
+
+for user in rdvba_open rdvba_site; do
+    allowed "$user" 'reads the switches that the change adds, each at its state' $'downloads true\ngithub false\nsignups false' \
+        "SELECT key || ' ' || is_on FROM pub.switch ORDER BY key"
+done
+
+# invented rows: of four messages, one is to come, one shows, one is over, and the last one is in its dates but nobody said to show it
+query rdvba_owner "
+    INSERT INTO site.message (key, text_en, text_fr, kind, starts_at, ends_at, is_shown) VALUES
+        ('invented-to-come', 'Soon.', 'Bientôt.', 'info', now() + interval '1 day', now() + interval '2 days', true),
+        ('invented-now', 'Now.', 'Maintenant.', 'warning', now() - interval '1 day', now() + interval '1 day', true),
+        ('invented-over', 'Over.', 'Fini.', 'info', now() - interval '2 days', now() - interval '1 day', true);
+    INSERT INTO site.message (key, text_en, text_fr, kind, starts_at, ends_at) VALUES
+        ('invented-hidden', 'Hidden.', 'Caché.', 'info', now() - interval '1 day', now() + interval '1 day');"
+
+for user in rdvba_open rdvba_site; do
+    allowed "$user" 'reads the message that shows now: not one to come, over or hidden' 'invented-now' 'SELECT key FROM pub.message'
+done
+for user in rdvba_open rdvba_site rdvba_blog; do
+    refused "$user" 'read the table of messages' 'SELECT key FROM site.message'
+    refused "$user" 'read the table of switches' 'SELECT key FROM site.switch'
+    refused "$user" 'edit a message' "UPDATE pub.message SET text_en = 'Changed'"
+    refused "$user" 'delete a message' 'DELETE FROM pub.message'
+    refused "$user" 'turn a switch on' 'UPDATE pub.switch SET is_on = true'
+    refused "$user" 'delete a switch' 'DELETE FROM pub.switch'
+done
+refused rdvba_blog 'read the messages that visitors read' 'SELECT key FROM pub.message'
+refused rdvba_blog 'read the switches' 'SELECT key FROM pub.switch'
+
+# now() is the same in the whole of one command, so these two are at the exact moments. The row is rolled back.
+edge="INSERT INTO site.message (key, text_en, text_fr, kind, starts_at, ends_at, is_shown) VALUES ('invented-edge', 'Edge.', 'Bord.', 'info'"
+allowed rdvba_owner 'a message shows from its start' $'invented-edge\ninvented-now' \
+    "BEGIN; $edge, now(), now() + interval '1 day', true); SELECT key FROM pub.message ORDER BY key; ROLLBACK;"
+allowed rdvba_owner 'and no longer at its end' 'invented-now' \
+    "BEGIN; $edge, now() - interval '1 day', now(), true); SELECT key FROM pub.message ORDER BY key; ROLLBACK;"
+
+# each one changes a row that follows every rule, so only the rule it names can refuse it
+change="UPDATE site.message SET"
+of_it="WHERE key = 'invented-now'"
+breaks_rule 'a message of a kind the pages do not have' 23514 "$change kind = 'error' $of_it"
+breaks_rule 'a message with no English text' 23514 "$change text_en = ' ' $of_it"
+breaks_rule 'a message with no French text' 23514 "$change text_fr = '' $of_it"
+breaks_rule 'a message with no key' 23514 "$change key = ' ' $of_it"
+breaks_rule 'a message that ends when it starts' 23514 "$change ends_at = starts_at $of_it"
+breaks_rule 'a message key used twice' 23505 "$change key = 'invented-over' $of_it"
+for column in title_en title_fr off_en off_fr on_en on_fr; do
+    breaks_rule "a switch with an empty $column" 23514 "UPDATE site.switch SET $column = ' ' WHERE key = 'github'"
+done
+breaks_rule 'a switch with no key' 23514 "UPDATE site.switch SET key = '' WHERE key = 'github'"
+breaks_rule 'a switch key used twice' 23505 "UPDATE site.switch SET key = 'signups' WHERE key = 'github'"
+allowed rdvba_owner 'a switch added with no state is off' 'false' "
+    INSERT INTO site.switch (key, title_en, title_fr, off_en, off_fr, on_en, on_fr)
+    VALUES ('invented-switch', 'Invented', 'Inventé', 'Off.', 'Fermé.', 'On.', 'Ouvert.') RETURNING is_on"
+
 # --- the log
 
 # the error quotes the row to the one who sent it, and the log doesn't
