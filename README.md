@@ -16,12 +16,15 @@ This project demonstrates the RDCore platform running in production; it serves a
 
 ## What works
 
-The backend answers two routes. Neither needs a user or a database.
+The backend answers five routes. None needs a user or a database.
 
 |Route|Answer|
 |---|---|
 |`GET /api/health`|`"up"`|
 |`GET /api/about`|The site's version, and the version of the RDCore platform that runs it: `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
+|`GET /api/content/{page}/{lang}`|The text of a page, as HTML, in `en` or `fr`: `{"content":"…"}`. A page or a language the site doesn't have is a 404. The one page there is now is a placeholder.|
+|`GET /api/admin/sitemessage`|The message that every page shows between two dates, in both languages, and whether it shows now.|
+|`GET /api/admin/sitestatus`|The site's switches, with the texts the pages show for each.|
 
 A route is a procedure of a class module, and annotations make it one. The essentials of [`HealthController`](backend/site/HealthController.cls):
 
@@ -41,21 +44,24 @@ End Function
 |`backend/site`|The backend, an RD-VBA project.|
 |`backend/tests`|Its tests, an RD-VBA project too, and the check of the running host.|
 |`content`, `database`, `deploy`|The pages' texts, the database's changes and the host's settings. Each has a README with its rules.|
-|`tools`|The scripts that get the platform and check the backend.|
+|`tools`|The scripts that get the platform, publish the pages' texts and check the backend.|
 
 ## Building from source
 
-With Git, PowerShell 7 and the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), on Linux or Windows (x64), from the repository root:
+With Git, PowerShell 7.4 or later, and the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), on Linux or Windows (x64), from the repository root:
 
 ```powershell
 ./tools/Get-Platform.ps1
 ./tools/Test-Backend.ps1
 ```
 
-The first script gets the published platform, at the versions [`Versions.bas`](backend/site/Versions.bas) declares, into `.platform`. The second compiles the backend, runs its tests, and calls its routes on a local port. Then, to serve the backend yourself on Linux (on Windows, the host is `RDCore.Web.Host.exe`):
+The first script gets the published platform, at the versions [`Versions.bas`](backend/site/Versions.bas) declares, into `.platform`. The second checks how the pages' texts are published, compiles the backend, runs its tests, and calls its routes on a local port. Then, to serve the backend yourself on Linux (on Windows, the host is `RDCore.Web.Host.exe`), publish the texts to a folder outside the repository, and start the host from it:
 
 ```powershell
-./.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
+./tools/Publish-Content.ps1 -Destination ../release
+$site = $PWD
+cd ../release
+& $site/.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition $site/backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change, and [SECURITY.md](SECURITY.md) how to report a vulnerability.

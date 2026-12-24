@@ -16,12 +16,15 @@ Ce projet démontre la plateforme RDCore en production, où elle sert un API ASP
 
 ## Ce qui fonctionne
 
-Le backend répond à deux routes. Aucune ne demande un utilisateur ou une base de données.
+Le backend répond à cinq routes. Aucune ne demande un utilisateur ou une base de données.
 
 |Route|Réponse|
 |---|---|
 |`GET /api/health`|`"up"`|
 |`GET /api/about`|La version du site, et celle de la plateforme RDCore qui l'exécute : `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
+|`GET /api/content/{page}/{lang}`|Le texte d'une page, en HTML, en `en` ou en `fr` : `{"content":"…"}`. Une page ou une langue que le site n'a pas donne un 404. La seule page pour l'instant est une page provisoire.|
+|`GET /api/admin/sitemessage`|Le message que toutes les pages montrent entre deux dates, dans les deux langues, et s'il s'affiche en ce moment.|
+|`GET /api/admin/sitestatus`|Les interrupteurs du site, avec les textes que les pages montrent pour chacun.|
 
 Une route est une procédure d'un module de classe, et ce sont des annotations qui en font une. L'essentiel de [`HealthController`](backend/site/HealthController.cls) :
 
@@ -41,21 +44,24 @@ End Function
 |`backend/site`|Le backend, un projet RD-VBA.|
 |`backend/tests`|Ses tests, un projet RD-VBA aussi, et la vérification de l'hôte en marche.|
 |`content`, `database`, `deploy`|Les textes des pages, les changements de la base de données et les paramètres de l'hôte. Chacun a un README avec ses règles, en anglais.|
-|`tools`|Les scripts qui obtiennent la plateforme et vérifient le backend.|
+|`tools`|Les scripts qui obtiennent la plateforme, publient les textes des pages et vérifient le backend.|
 
 ## Compiler à partir des sources
 
-Avec Git, PowerShell 7 et le [SDK .NET 11](https://dotnet.microsoft.com/download/dotnet/11.0), sous Linux ou Windows (x64), à partir de la racine du référentiel :
+Avec Git, PowerShell 7.4 ou plus récent, et le [SDK .NET 11](https://dotnet.microsoft.com/download/dotnet/11.0), sous Linux ou Windows (x64), à partir de la racine du référentiel :
 
 ```powershell
 ./tools/Get-Platform.ps1
 ./tools/Test-Backend.ps1
 ```
 
-Le premier script obtient la plateforme publiée, aux versions que [`Versions.bas`](backend/site/Versions.bas) déclare, dans `.platform`. Le second compile le backend, exécute ses tests, et appelle ses routes sur un port local. Ensuite, pour servir le backend vous-même sous Linux (sous Windows, l'hôte est `RDCore.Web.Host.exe`) :
+Le premier script obtient la plateforme publiée, aux versions que [`Versions.bas`](backend/site/Versions.bas) déclare, dans `.platform`. Le second vérifie la publication des textes des pages, compile le backend, exécute ses tests, et appelle ses routes sur un port local. Ensuite, pour servir le backend vous-même sous Linux (sous Windows, l'hôte est `RDCore.Web.Host.exe`), publiez les textes dans un dossier hors du référentiel, et démarrez l'hôte à partir de ce dossier :
 
 ```powershell
-./.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
+./tools/Publish-Content.ps1 -Destination ../release
+$site = $PWD
+cd ../release
+& $site/.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition $site/backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) dit comment proposer un changement, et [SECURITY.md](SECURITY.md) comment signaler une faille.
