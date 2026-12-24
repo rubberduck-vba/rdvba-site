@@ -41,6 +41,27 @@ Public Function Health() As String
 End Function
 ```
 
+[`Program.Run`](backend/site/Program.bas) dit de quoi le backend est fait. L'hôte l'exécute une fois, à son démarrage :
+
+```vb
+Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
+    SiteOptions.Create builder.Configuration
+
+    AddServices builder.Services
+End Sub
+
+Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
+    services.AddScoped IClock, SystemClock
+    services.AddScoped ISiteOptions, SiteOptions
+    services.AddScoped IContentStore, ContentFolder
+    services.AddScoped IPages, PublishedPages
+    services.AddScoped IMessages, SiteMessages
+    services.AddScoped ISwitches, DefaultSwitches
+End Sub
+```
+
+Chaque service est une interface et la classe qui la fournit. La fonction `Create` de la classe fait ce qu'un constructeur fait dans ASP.NET Core : ses paramètres nomment les services dont elle a besoin, et RDWeb les lui donne. Un contrôleur qui a besoin de services a aussi sa fonction `Create`. Pour une requête à `sitemessage`, RDWeb crée les interrupteurs, les paramètres du site, le dossier du contenu, l'horloge et le service du message, puis [`SiteController`](backend/site/SiteController.cls). Les tests appellent les mêmes fonctions `Create` avec des doublures, comme [`FakeClock`](backend/tests/FakeClock.cls), et n'ont besoin ni de fichier ni d'horloge.
+
 |Dossier|Contenu|
 |---|---|
 |`frontend`|Les pages du site. Voir son [README](frontend/README.md), en anglais.|
