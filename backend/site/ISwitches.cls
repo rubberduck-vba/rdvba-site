@@ -18,3 +18,7 @@ Option Explicit
 '@Description("A SwitchResponse for each switch.")
 Public Function All() As Collection
 End Function
+
+'@Description("Whether the switch of that key is on. A key there is no switch for is off.")
+Public Function IsOn(ByVal key As String) As Boolean
+End Function

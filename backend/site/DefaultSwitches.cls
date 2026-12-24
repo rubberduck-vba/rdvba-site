@@ -38,6 +38,13 @@ Private Function ISwitches_All() As Collection
     Set ISwitches_All = declared
 End Function
 
+Private Function ISwitches_IsOn(ByVal key As String) As Boolean
+    Dim found As Variant
+    For Each found In ISwitches_All
+        If found.key = key Then ISwitches_IsOn = found.value
+    Next
+End Function
+
 Private Function SwitchOf(ByVal key As String, ByVal value As Boolean, ByVal titleEN As String, ByVal titleFR As String, _
     ByVal offEN As String, ByVal offFR As String, ByVal onEN As String, ByVal onFR As String) As SwitchResponse
     Dim made As SwitchResponse

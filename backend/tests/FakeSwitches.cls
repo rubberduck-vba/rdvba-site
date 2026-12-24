@@ -15,7 +15,12 @@ Option Explicit
 Implements Site.ISwitches
 
 Public Given As Collection
+Public KeyOn As String
 
 Private Function ISwitches_All() As Collection
     Set ISwitches_All = Given
+End Function
+
+Private Function ISwitches_IsOn(ByVal key As String) As Boolean
+    ISwitches_IsOn = (key = KeyOn)
 End Function

@@ -37,3 +37,14 @@ Public Sub EachSwitch_HasItsTextsInBothLanguages()
         Assert.AreNotEqual "", found.userDescriptionEnabledFR
     Next
 End Sub
+
+'@TestMethod("DefaultSwitches")
+Public Sub IsOn_IsTheValueOfTheSwitch()
+    Assert.IsTrue Site.DefaultSwitches.Create.IsOn("downloads")
+    Assert.IsFalse Site.DefaultSwitches.Create.IsOn("signups")
+End Sub
+
+'@TestMethod("DefaultSwitches")
+Public Sub IsOn_OfAKeyThereIsNot_IsOff()
+    Assert.IsFalse Site.DefaultSwitches.Create.IsOn("no-such-switch")
+End Sub
