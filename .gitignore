@@ -5,7 +5,7 @@ bin/
 # the platform and its downloads (tools/Get-Platform.ps1)
 /.platform/
 
-# settings with values never go in a commit; only an example does, with names and no values
+# one server's settings never go in a commit, and neither does a secret; an example does, with names and no values
 *.env
 .env*
 !*.env.example

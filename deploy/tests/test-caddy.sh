@@ -53,7 +53,8 @@ ask() {
 }
 
 for _ in {1..30}; do
-    if [[ $(ask "$name" / || true) == '200 ' ]]; then break; fi
+    # each name has a certificate of its own.
+    if [[ $(ask "$name" / || true) == '200 ' && $(ask "www.$name" / || true) == '301 '* ]]; then break; fi
     sleep 1
 done
 same 'the site is passed on' '200 ' "$(ask "$name" /)"
@@ -64,6 +65,5 @@ body() {
     head --bytes="$1" /dev/zero | ask "$name" / --data-binary @-
 }
 same 'a request of 64 kB is passed on' '200 ' "$(body 64000)"
-# Caddy stops reading in the middle of the request, so the status can be its own or that of a request it could not pass on.
-same 'a larger one is refused' 'yes' "$([[ $(body 64001) =~ ^(413|502)\  ]] && echo yes || echo no)"
+same 'a larger one is refused' '413 ' "$(body 64001)"
 echo 'Everything passed.'
