@@ -39,6 +39,12 @@ One mistake can't be undone: a change that ends its own transaction. The script 
 
 ## Adding a version of a file
 
+Add the file's category first, when it isn't there yet: fill a copy of `scripts/category.sql` outside the repository, and run it on the server as `rdvba-deploy`. It adds or corrects one category, then lists them all with their numbers of published downloads; visitors are not shown a category that has none.
+
+```bash
+psql -X -U rdvba_owner -d rdvba -f - < category.sql
+```
+
 `scripts/download.sql` adds one version of a file to the downloads, or corrects it. Fill a copy outside the repository, then run it on the server as `rdvba-deploy`:
 
 ```bash
