@@ -15,7 +15,7 @@ A merge to `main` whose checks are green reaches the staging server by itself, w
 
 1. **Build and Test** checks everything, then [`Publish-Release.ps1`](../tools/Publish-Release.ps1) puts the host and its settings, the composed backend, the pages' texts, the database's changes and the front end in one archive. Its name is the run, the attempt and the commit: `51496946255-1-c24fea8f0a1b`.
 2. **Deploy** follows a green run on `main`. It signs a [proof](https://docs.github.com/en/actions/concepts/security/artifact-attestations) that the archive comes from there, and sends both to staging. When staging has no server, the release is offered to production all the same, and the run's summary says that it wasn't tried.
-3. **For production,** start Deploy by hand on `main` with the number of the run that offered the release, which is in the address of that run's page. It builds nothing, and takes only a release that such a run offered, for 90 days. If staging had a server at that time, staging ran the release. The summary says whether it did. It refuses one that has a page marked as a draft: approve the text, remove the mark, and let that be offered in its turn.
+3. **For production,** start Deploy by hand on `main` with the number of the run that offered the release, which is in the address of that run's page. It builds nothing, and takes only a release that such a run offered, for 90 days. If staging had a server at that time, staging ran the release. The summary of production's run says whether it did. Production refuses one that has a page marked as a draft: approve the text, remove the mark, and let that be offered in its turn.
 
 The server then, in this order:
 
