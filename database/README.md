@@ -49,7 +49,7 @@ It prints `added` or `corrected`, then every version of that file: its date, whe
 
 ## The message and the switches
 
-The message that every page shows, and the switches, are rows. `scripts/message.sql` adds or corrects one message, and `scripts/switch.sql` changes one switch and its texts: a text left empty stays as it is. Fill a copy outside the repository, then run it as above:
+The message that every page shows, and the switches, are rows. `scripts/message.sql` adds or corrects one message, and `scripts/switch.sql` changes one switch and its texts: what is left empty stays as it is. Fill a copy outside the repository, then run it as above:
 
 ```bash
 psql -X -U rdvba_owner -d rdvba -f - < message.sql
@@ -58,7 +58,7 @@ psql -X -U rdvba_owner -d rdvba -f - < message.sql
 - A message shows while it is set to show, from its start and until its end, by the database's clock. When two show, visitors get the one that started last, or the first by key when both started at the same time. A time with no offset is in UTC.
 - `kind` is `info`, `success`, `warning` or `danger`. To withdraw a message, run its own copy again with `shown` set to `no`.
 - A browser remembers a closed message by its key, so a new message has a new key.
-- `switch.sql` always applies `on`, which is `no` in the template: set it to the state the switch is to have, even to change only a text.
+- To turn a switch on or off, give `switch.sql` its key, and `yes` or `no` as `on`.
 - A new switch's row comes with the change that brings the code which asks for its key, and the script adds none. A key with no row is off.
 
 Each script prints what visitors now get. The same copy run twice gives the same row, and an error leaves the database as it was.

@@ -1,9 +1,10 @@
--- Changes ONE switch: whether it is on, and its texts. A text left empty stays as it is. The same file run twice gives the same row, and no other row is touched.
+-- Changes ONE switch: whether it is on (yes or no), and its texts. What is left empty stays as it is. The same file run twice gives the same row, and no
+-- other row is touched.
 -- It adds no switch: one comes with the change that brings the code which asks for its key. Double an apostrophe: 'l''outil'.
 \set ON_ERROR_STOP on
 \encoding UTF8
 \set key            'switch-key'
-\set on             no
+\set on             ''
 \set title_en       ''
 \set title_fr       ''
 \set off_en         ''
@@ -14,7 +15,8 @@
 BEGIN;
 -- an unknown key gives no key here, which the table refuses.
 INSERT INTO site.switch (key, is_on, title_en, title_fr, off_en, off_fr, on_en, on_fr)
-SELECT present.key, :'on'::boolean,
+SELECT present.key,
+    coalesce(nullif(:'on', '')::boolean, present.is_on),
     coalesce(nullif(:'title_en', ''), present.title_en),
     coalesce(nullif(:'title_fr', ''), present.title_fr),
     coalesce(nullif(:'off_en', ''), present.off_en),

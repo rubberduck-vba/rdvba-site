@@ -574,6 +574,12 @@ fill on yes
 found=$(run_script filled.sql) || true
 if [[ $found == *'changed|invented-switch'* ]] && diff changed.txt <(query rdvba_owner "$switches") >/dev/null; then passed 'a text left empty stays as it is'
 else failed 'a text left empty stays as it is' "$found"; fi
+
+fill on ''
+fill title_en Renamed
+found=$(run_script filled.sql) || true
+if [[ $found == *'invented-switch|t|Renamed|Inventé|'* ]]; then passed 'a switch whose state is left empty stays on, with its new text'
+else failed 'a switch whose state is left empty stays on, with its new text' "$found"; fi
 query rdvba_owner "DELETE FROM site.switch WHERE key = 'invented-switch'"
 
 # --- the log
