@@ -1,4 +1,4 @@
-# Checks the backend on a published RDCore platform, and the database's changes on a new PostgreSQL server. It deploys nothing, and its jobs are given no secret.
+# Checks the backend on a published RDCore platform, the front end's pages, and the database's changes on a new PostgreSQL server. It deploys nothing, and its jobs are given no secret.
 name: Build and Test
 
 on:
@@ -55,6 +55,43 @@ jobs:
 
       - name: Compile, test and serve the backend
         run: ./tools/Test-Backend.ps1
+
+  frontend:
+    name: Front end
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      - name: Install the packages
+        run: npm ci --ignore-scripts
+
+      - name: Check the packages' signatures
+        run: npm audit signatures
+
+      # the build checks the types first
+      - name: Build the pages
+        run: npm run build
+
+      - name: Test the page list and the built files
+        run: npm test
+
+      - name: Get the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Open each page in the browser
+        run: npm run test:browser
 
   # a job's services start before its steps, so the server's password is made in a job before it.
   database-password:
