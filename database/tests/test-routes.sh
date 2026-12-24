@@ -200,6 +200,7 @@ status() {
 
 # switches <whether the downloads are on>: what the site answers for the switches as the change added them
 switches() {
+    # shellcheck disable=SC2016 # the $ name is jq's
     jq --sort-keys --argjson downloads "$1" '.items[0].value = $downloads' <<'JSON'
 {
   "items": [
@@ -251,6 +252,7 @@ message() {
 # shown <key> <kind> <English> <French>: the answer for that message, in the shape of frontend/src/api.ts
 shown() {
     printf '200\n'
+    # shellcheck disable=SC2016 # the $ names are jq's
     jq --null-input --sort-keys --arg key "$1" --arg kind "$2" --arg en "$3" --arg fr "$4" '{key: $key, messageEN: $en, messageFR: $fr, kind: $kind}'
 }
 
