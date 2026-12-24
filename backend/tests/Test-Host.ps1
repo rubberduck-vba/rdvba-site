@@ -1,10 +1,12 @@
 <#
 .SYNOPSIS
-Starts the RDWeb host with the composed backend on a free local port, and asks its routes.
+Publishes the content, starts the RDWeb host with the composed backend on a free local port, and asks its routes.
 
 .DESCRIPTION
 The tests of this folder run the controllers' code; this check runs what serves it. It asks GET /api/health and GET /api/about over HTTP, and compares the
 versions /api/about gives with the ones the site declares (backend/site/Versions.bas) and with the RDCore runtime the host has loaded.
+Test-Content.ps1 then asks the other routes. The host is started as deploy/README.md says: from the folder the content is published to, a temporary one here,
+in UTC, and with the one name it answers to.
 
 .PARAMETER PlatformRoot
 The folder of the platform, with the RDCore.Web extension in it: the one tools/Get-Platform.ps1 wrote.
@@ -33,11 +35,14 @@ function Assert-Equal([string] $What, $Expected, $Actual)
     Write-Host "${What}: $Actual"
 }
 
+$release = Join-Path ([IO.Path]::GetTempPath()) "rdvba-site-$([Guid]::NewGuid().ToString('N'))"
+& (Join-Path $PSScriptRoot '../../tools/Publish-Content.ps1') -Destination $release
+
 # port 0: the system picks a free one, and the host writes the address it listens on.
 $log = New-TemporaryFile
 $errors = New-TemporaryFile
 $server = Start-Process -FilePath $executable -PassThru -RedirectStandardOutput $log -RedirectStandardError $errors `
-    -WorkingDirectory (Split-Path $program) -ArgumentList '--RDWeb:Composition', "`"$program`"", '--urls', 'http://127.0.0.1:0'
+    -WorkingDirectory $release -Environment @{ TZ = 'UTC'; AllowedHosts = '127.0.0.1' } -ArgumentList '--RDWeb:Composition', "`"$program`"", '--urls', 'http://127.0.0.1:0'
 try
 {
     $address = $null
@@ -62,6 +67,11 @@ try
     # the version of an assembly is the package's, then + and the commit it was built from.
     $runtime = (Get-Item -LiteralPath (Join-Path $extension 'RDCore.Runtime.dll')).VersionInfo.ProductVersion
     Assert-Equal "The host's runtime" $versions.PlatformVersion ($runtime -split '\+')[0]
+
+    $other = Invoke-WebRequest "$address/api/health" -Headers @{ Host = 'other.example' } -SkipHttpErrorCheck -TimeoutSec 30
+    Assert-Equal 'GET /api/health, by another host name' 400 $other.StatusCode
+
+    & (Join-Path $PSScriptRoot 'Test-Content.ps1') -Address $address -Release $release
 }
 catch
 {
@@ -72,4 +82,5 @@ finally
 {
     if (-not $server.HasExited) { $server.Kill($true); $server.WaitForExit() }
     Remove-Item -LiteralPath $log, $errors
+    Remove-Item -LiteralPath $release -Recurse -Force
 }

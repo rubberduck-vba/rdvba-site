@@ -9,7 +9,10 @@
     ],
     "Modules": [
       "AboutControllerTests.bas",
-      "HealthControllerTests.bas"
+      "HealthControllerTests.bas",
+      "MessagesTests.bas",
+      "PagesTests.bas",
+      "SwitchesTests.bas"
     ],
     "OtherFiles": [],
     "Folders": [],
