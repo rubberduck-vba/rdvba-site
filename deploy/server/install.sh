@@ -25,7 +25,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 key="ssh-ed25519 ${BASH_REMATCH[1]}"
 ssh-keygen -l -f - <<<"$key" >/dev/null || fail 'the key is damaged.'
 
-for user in rdvba-deploy rdvba-web; do
+for user in rdvba-deploy rdvba-web rdvba-blog; do
     id "$user" >/dev/null 2>&1 || fail "the user $user is missing."
 done
 for folder in /srv/rdvba/releases /etc/rdvba /var/lib/rdvba-deploy; do
@@ -43,7 +43,9 @@ sshd -T | grep -i '^allowusers ' | grep -qivw 'rdvba-deploy' || fail 'sshd has n
 
 install -D --mode=755 receive-release.sh /usr/local/lib/rdvba/receive-release
 install -D --mode=755 rdvba-release.sh /usr/local/sbin/rdvba-release
+install -D --mode=755 refresh-blog.sh /usr/local/lib/rdvba/refresh-blog
 install --mode=644 rdvba-site.service /etc/systemd/system/rdvba-site.service
+install --mode=644 rdvba-blog.service rdvba-blog.timer /etc/systemd/system/
 install --mode=440 sudoers /etc/sudoers.d/rdvba-deploy
 echo "$environment" >/etc/rdvba/environment
 echo "restrict,command=\"/usr/local/lib/rdvba/receive-release\" $key deploy" >/etc/rdvba/deploy.keys
@@ -56,8 +58,9 @@ if ! sshd -t; then
 fi
 
 systemctl daemon-reload
-systemctl enable rdvba-site.service
+systemctl enable rdvba-site.service rdvba-blog.timer
 
 echo "Installed for $environment. Left to do:"
 echo '  - AllowedHosts in /etc/rdvba/site.env'
 echo '  - sudo systemctl restart ssh.service, with a second session open'
+echo '  - sudo systemctl start rdvba-blog.timer, which reads the blog each hour'

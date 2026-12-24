@@ -1,0 +1,11 @@
+[Unit]
+Description=Reads the blog's recent posts each hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=300
+# a run that was missed while the server was off is made when it starts.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

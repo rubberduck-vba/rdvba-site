@@ -292,6 +292,159 @@ found=$(run_script filled.sql) || true
 if [[ $found == *'4.0|2026-01-31|f|f'*'2.0||t|t'* ]]; then passed 'the script withdraws a version'; else failed 'the script withdraws a version' "$found"; fi
 allowed rdvba_open 'no longer reads it' '0' "SELECT count(*) FROM pub.download WHERE version = '4.0'"
 
+# --- the blog
+
+# refresh-blog.sh runs as the server's job does, with a curl of the test's in front of the real one: it gives the file that the test made, and says what it was
+# asked. So no test asks the blog, or anything else outside.
+mkdir -p blog/bin
+chmod 755 blog blog/bin
+cat >blog/bin/curl <<'P'
+#!/bin/bash
+folder=$(dirname -- "$0")/..
+printf '%s\n' "$@" >"$folder/asked.txt"
+[[ ! -e $folder/unreachable ]] || exit 7
+while [[ $# -gt 0 ]]; do
+    [[ $1 != --output ]] || output=$2
+    shift
+done
+cp -- "$folder/feed.xml" "$output"
+cat -- "$folder/status"
+P
+chmod 755 blog/bin/curl
+: >blog/asked.txt
+chmod 666 blog/asked.txt
+echo 200 >blog/status
+
+refresh() {
+    as rdvba-blog env PATH="$work/blog/bin:$PATH" /srv/refresh-blog.sh 2>&1
+}
+# post <title, as XML> <url> <date>
+post() {
+    printf '<item><title>%s</title><link>%s</link><pubDate>%s</pubDate></item>\n' "$1" "$2" "$3"
+}
+# feed <item...>: the feed of the test, as WordPress writes one
+feed() {
+    {
+        printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<!-- invented -->' '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">' \
+            '<channel><title>Invented</title><link>https://rubberduckvba.blog</link>'
+        printf '%s\n' "$@"
+        printf '%s\n' '</channel></rss>'
+    } >blog/feed.xml
+}
+posts="SELECT url || ' ' || to_char(posted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') || ' ' || title FROM site.blog_post ORDER BY url"
+home=https://rubberduckvba.blog
+
+# refreshes <what> <posts that the feed has> <the table's rows expected>
+refreshes() {
+    local found
+    if found=$(refresh) && [[ $found == *"posts: $2."* ]]; then passed "$1"; else failed "$1" "$found"; fi
+    allowed rdvba_owner "$1: the table" "$3" "$posts"
+}
+
+# keeps <what> <the reason said>: the job fails for that reason, and the posts are as they were
+keeps() {
+    local found before
+    before=$(query rdvba_owner "$posts")
+    if found=$(refresh); then
+        failed "$1 changes nothing" "the job succeeded: $found"
+    elif [[ $found != *"$2"*'The last posts stay.'* ]]; then
+        failed "$1 changes nothing" "$found"
+    else
+        allowed rdvba_owner "$1 changes nothing" "$before" "$posts"
+    fi
+}
+
+# a title with quotes, markup, accents, and text that a shell or SQL would run if it were put in a command
+title='&#8220;Quotes&#8221; &amp; l&#8217;été &lt;b&gt;marked&lt;/b&gt; '\''); DROP TABLE site.blog_post; -- $(id) `id` \set x'
+feed "$(post "$title" "$home/2026/02/01/quotes/" 'Sun, 01 Feb 2026 05:30:00 +0200')" \
+    "$(post $'<![CDATA[An  older\n\tpost]]>' "$home/2026/01/15/older/" 'Thu, 15 Jan 2026 15:00:00 +0000')"
+refreshes 'the job stores the posts of the feed' 2 \
+"$home/2026/01/15/older/ 2026-01-15 15:00 An older post
+$home/2026/02/01/quotes/ 2026-02-01 03:30 “Quotes” & l’été <b>marked</b> '); DROP TABLE site.blog_post; -- \$(id) \`id\` \\set x"
+asked=$(sed 's|^/.*/feed\.xml$|FILE|' blog/asked.txt | paste -sd' ')
+expected='--disable --silent --show-error --proto =https --max-time 60 --max-filesize 5242880 --output FILE --write-out %{http_code} https://rubberduckvba.blog/feed/'
+if [[ $asked == "$expected" ]]; then
+    passed "it asks the blog's feed alone, over https, with its limits and no redirect"
+else
+    failed "it asks the blog's feed alone, over https, with its limits and no redirect" "$asked"
+fi
+
+# one post is corrected, one is gone, two are new, and each of the others has one thing wrong
+long=$(printf 'a%.0s' {1..300})
+date='Mon, 02 Feb 2026 12:00:00 +0000'
+feed "$(post 'Corrected' "$home/2026/02/01/quotes/" 'Sun, 01 Feb 2026 03:30:00 +0000')" \
+    "$(post "$long" "$home/long/" "$date")" \
+    "$(post 'The first of two' "$home/twice/" "$date")" \
+    "$(post 'The second of two' "$home/twice/" "$date")" \
+    "$(post "${long}a" "$home/too-long/" "$date")" \
+    "$(post ' ' "$home/no-title/" "$date")" \
+    "$(post 'Elsewhere' 'https://rubberduckvba.blog.example/a/' "$date")" \
+    "$(post 'Elsewhere' 'https://rubberduckvba.blog@example.com/a/' "$date")" \
+    "$(post 'Without https' 'http://rubberduckvba.blog/a/' "$date")" \
+    "$(post 'A script' 'javascript:alert(1)' "$date")" \
+    "$(post 'A space' "$home/a b/" "$date")" \
+    "$(post 'A mark' "$home/&quot;&gt;/" "$date")" \
+    "$(post 'No day' "$home/infinity/" 'infinity')" \
+    "$(post 'Not a day' "$home/february/" 'Mon, 31 Feb 2026 12:00:00 +0000')" \
+    "<item><title>No date</title><link>$home/no-date/</link></item>"
+refreshes 'the job leaves out what it must not store, and follows the feed' 3 \
+"$home/2026/02/01/quotes/ 2026-02-01 03:30 Corrected
+$home/long/ 2026-02-02 12:00 $long
+$home/twice/ 2026-02-02 12:00 The first of two"
+
+# each feed below that can has a post that the table hasn't, so a feed that was wrongly read would show
+new=$(post 'New' "$home/new/" "$date")
+
+feed "$new"
+echo 301 >blog/status
+keeps 'a redirect' 'answered 301.'
+echo 500 >blog/status
+keeps 'an error of the blog' 'answered 500.'
+echo 200 >blog/status
+touch blog/unreachable
+keeps 'a blog out of reach' 'not received.'
+rm blog/unreachable
+feed "$new" "<!--$(head -c 5242880 /dev/zero | tr '\0' a)-->"
+keeps 'a feed over 5 MiB' 'too large.'
+: >blog/feed.xml
+keeps 'an empty feed' 'is empty.'
+feed "$new" '<item><title>Cut marked-feed-9d2a'
+keeps 'a broken feed' 'could not be read'
+printf '<html><body>%s</body></html>\n' "$new" >blog/feed.xml
+keeps 'a page that is no feed' 'no post that can be kept.'
+feed
+keeps 'a feed with no post' 'no post that can be kept.'
+feed "$(post 'Elsewhere' 'https://example.com/a/' "$date")"
+keeps 'a feed whose posts are all refused' 'no post that can be kept.'
+# a document type, with an entity of its own and then one that reads a file of the server
+for entity in '"expanded"' 'SYSTEM "file:///etc/passwd"'; do
+    feed "$(post '&e;' "$home/new/" "$date")" "$new"
+    sed -i "s|^<rss |<!DOCTYPE rss [<!ENTITY e $entity>]>\n<rss |" blog/feed.xml
+    keeps "a feed with a document type, entity $entity," 'no post that can be kept.'
+done
+
+# the server logs a statement that failed, and the feed was its parameter, not a part of it
+for _ in {1..50}; do
+    logged=$(cat "$log")
+    [[ $logged != *'invalid XML document'* ]] || break
+    sleep 0.2
+done
+if [[ $logged == *'invalid XML document'* && $logged != *marked-feed-9d2a* ]]; then passed 'the log has no feed'; else failed 'the log has no feed'; fi
+
+for user in rdvba_open rdvba_site; do
+    allowed "$user" 'reads the posts' '3' 'SELECT count(*) FROM pub.blog_post'
+    refused "$user" 'read the table of posts' 'SELECT title FROM site.blog_post'
+    refused "$user" 'edit a post' "UPDATE pub.blog_post SET title = 'Changed'"
+    refused "$user" 'delete a post' 'DELETE FROM pub.blog_post'
+done
+refused rdvba_blog 'read the posts that visitors read' 'SELECT title FROM pub.blog_post'
+refused rdvba_blog 'empty the table of posts at once' 'TRUNCATE site.blog_post'
+
+# the table's own rules, whoever writes. Each changes a row that follows them
+breaks_rule 'a post elsewhere' 23514 "UPDATE site.blog_post SET url = 'https://example.com/a/' WHERE url = '$home/long/'"
+breaks_rule 'a post with no title' 23514 "UPDATE site.blog_post SET title = ' ' WHERE url = '$home/long/'"
+breaks_rule 'a title of 301 characters' 23514 "UPDATE site.blog_post SET title = title || 'a' WHERE url = '$home/long/'"
+
 # --- the log
 
 # the error quotes the row to the one who sent it, and the log doesn't

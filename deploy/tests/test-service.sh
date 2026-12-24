@@ -34,6 +34,10 @@ echo "ok      the host's settings are at the release's root"
 echo 'AllowedHosts=site.example' | install --mode=600 /dev/stdin /etc/rdvba/site.env
 install --mode=644 "$here/server/rdvba-site.service" /etc/systemd/system/rdvba-site.service
 install --mode=755 "$here/server/rdvba-release.sh" /usr/local/sbin/rdvba-release
+# the blog's job isn't run here: it asks the blog. test-database.sh runs its script, and here systemd reads its units.
+useradd --system --no-create-home --shell /usr/sbin/nologin rdvba-blog
+install -D --mode=755 "$here/server/refresh-blog.sh" /usr/local/lib/rdvba/refresh-blog
+install --mode=644 "$here/server/rdvba-blog.service" "$here/server/rdvba-blog.timer" /etc/systemd/system/
 
 # the database is tested elsewhere: here, rdvba_open connects and nobody else does.
 cat >"$RUNNER_TEMP/psql" <<'P'
@@ -45,7 +49,7 @@ install --mode=755 "$RUNNER_TEMP/psql" /usr/bin/psql
 
 systemctl daemon-reload
 rdvba-release <<<"$release"
-systemd-analyze verify /etc/systemd/system/rdvba-site.service
+systemd-analyze verify /etc/systemd/system/rdvba-site.service /etc/systemd/system/rdvba-blog.service /etc/systemd/system/rdvba-blog.timer
 
 # get <path>: the status of the answer, then its text
 get() {

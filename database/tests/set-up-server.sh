@@ -7,6 +7,8 @@ server=$1
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 
 docker cp "$here" "$server:/srv/database"
+# the blog's job is a file of the server's setup, which test-database.sh runs as the server does.
+docker cp "$here/../deploy/server/refresh-blog.sh" "$server:/srv/refresh-blog.sh"
 docker exec -i "$server" bash -euo pipefail <<'SETUP'
 for user in rdvba-deploy rdvba-web rdvba-blog rdvba-test; do
     useradd --system --no-create-home "$user"
