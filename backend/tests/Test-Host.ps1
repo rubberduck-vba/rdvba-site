@@ -5,8 +5,10 @@ Publishes the content, starts the RDWeb host with the composed backend on a free
 .DESCRIPTION
 The tests of this folder run the controllers' code; this check runs what serves it. It asks GET /api/health and GET /api/about over HTTP, and compares the
 versions /api/about gives with the ones the site declares (backend/site/Versions.bas) and with the RDCore runtime the host has loaded.
-Test-Content.ps1 then asks the other routes, and a host with a wrong SITE_RELEASE must not start. The host is started as deploy/README.md says: with
-SITE_RELEASE, the folder the content is published to, a temporary one here, in UTC, and with the one name it answers to.
+Test-Content.ps1 then asks the routes that need no database. The host is started as deploy/README.md says: with SITE_RELEASE, the folder the content is
+published to, a temporary one here, in UTC, and with the one name it answers to. Its database is an address where no server answers, so the downloads'
+routes must be errors that say nothing of it: database/tests/test-downloads.sh asks them on a real one. A host with a wrong SITE_RELEASE, or with no
+database in its settings, must not start.
 
 .PARAMETER PlatformRoot
 The folder of the platform, with the RDCore.Web extension in it: the one tools/Get-Platform.ps1 wrote.
@@ -38,11 +40,17 @@ function Assert-Equal([string] $What, $Expected, $Actual)
 $release = Join-Path ([IO.Path]::GetTempPath()) "rdvba-site-$([Guid]::NewGuid().ToString('N'))"
 & (Join-Path $PSScriptRoot '../../tools/Publish-Content.ps1') -Destination $release
 
-# the host, with a value of SITE_RELEASE. Port 0: the system picks a free one, and the host writes the address it listens on.
-function Start-SiteHost([string] $Setting, $Log, $Errors)
+# nothing listens on port 1.
+$database = @{
+    RDWeb__Data__open__Provider = 'PostgreSQL'
+    RDWeb__Data__open__ConnectionString = 'Host=127.0.0.1;Port=1;Database=invented;Username=invented'
+}
+
+# the host, with a value of SITE_RELEASE and the settings of its database. Port 0: the system picks a free one, and the host writes the address it listens on.
+function Start-SiteHost([string] $Setting, [hashtable] $Database, $Log, $Errors)
 {
     Start-Process -FilePath $executable -PassThru -RedirectStandardOutput $Log -RedirectStandardError $Errors `
-        -WorkingDirectory $release -Environment @{ TZ = 'UTC'; AllowedHosts = '127.0.0.1'; SITE_RELEASE = $Setting } `
+        -WorkingDirectory $release -Environment (@{ TZ = 'UTC'; AllowedHosts = '127.0.0.1'; SITE_RELEASE = $Setting } + $Database) `
         -ArgumentList '--RDWeb:Composition', "`"$program`"", '--urls', 'http://127.0.0.1:0'
 }
 
@@ -51,7 +59,7 @@ $errors = New-TemporaryFile
 $refusedLog = New-TemporaryFile
 $refusedErrors = New-TemporaryFile
 $refused = $null
-$server = Start-SiteHost $release $log $errors
+$server = Start-SiteHost $release $database $log $errors
 try
 {
     $address = $null
@@ -82,15 +90,34 @@ try
 
     & (Join-Path $PSScriptRoot 'Test-Content.ps1') -Address $address -Release $release
 
+    # the database can't be reached: an error, and neither an empty list nor a missing file. The answer says nothing of the database.
+    foreach ($path in 'downloads/categories', 'downloads/item/tool.zip')
+    {
+        $lines = @(curl --silent --show-error --max-time 30 --write-out '\n%{http_code}' "$address/api/$path")
+        if ($LASTEXITCODE -ne 0) { throw "GET /api/${path}: curl ended with exit code $LASTEXITCODE." }
+        Assert-Equal "GET /api/$path, with no database behind it" '500' $lines[-1]
+        $body = $lines[0..($lines.Count - 2)] -join "`n"
+        if (-not $body.Contains('"status":500')) { throw "GET /api/${path}: the answer is not the host's own: $body" }
+        if ($body -match 'invented|127\.0\.0\.1|Npgsql|SELECT') { throw "GET /api/${path}: the answer tells of the database: $body" }
+    }
+
     # a wrong setting stops the host when it starts, before it listens. What it writes names the setting, and doesn't repeat its value.
-    $refused = Start-SiteHost 'wrong-value/release' $refusedLog $refusedErrors
-    if (-not $refused.WaitForExit(60000)) { throw 'The host still runs, 60 seconds after it was started with a wrong SITE_RELEASE.' }
-    $refused.WaitForExit()
-    $written = (Get-Content -LiteralPath $refusedLog, $refusedErrors -Raw) -join "`n"
-    if ($written -match 'Now listening on') { throw 'The host listened, with a wrong SITE_RELEASE.' }
-    if ($written -notmatch 'SITE_RELEASE') { throw 'The host ended with a wrong SITE_RELEASE, and does not name the setting.' }
-    if ($written -match 'wrong-value') { throw 'What the host wrote has the value of SITE_RELEASE.' }
-    Write-Host 'The host does not start with a wrong SITE_RELEASE.'
+    $refusals = @(
+        @{ With = 'a wrong SITE_RELEASE'; Release = 'wrong-value/release'; Database = $database; Names = 'SITE_RELEASE' }
+        @{ With = 'no database'; Release = $release; Database = @{}; Names = 'RDWeb:Data:open:Provider' }
+    )
+    foreach ($refusal in $refusals)
+    {
+        $with = $refusal.With
+        $refused = Start-SiteHost $refusal.Release $refusal.Database $refusedLog $refusedErrors
+        if (-not $refused.WaitForExit(60000)) { throw "The host still runs, 60 seconds after it was started with $with." }
+        $refused.WaitForExit()
+        $written = (Get-Content -LiteralPath $refusedLog, $refusedErrors -Raw) -join "`n"
+        if ($written -match 'Now listening on') { throw "The host listened, with $with." }
+        if (-not $written.Contains($refusal.Names)) { throw "The host ended with $with, and does not name the setting $($refusal.Names)." }
+        if ($written -match 'wrong-value') { throw 'What the host wrote has the value of SITE_RELEASE.' }
+        Write-Host "The host does not start with $with."
+    }
 }
 catch
 {

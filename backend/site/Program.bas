@@ -6,8 +6,9 @@ Option Explicit
 
 ' The host runs this once, when it starts, and serves nothing if it fails.
 Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
-    ' Made only to be checked, and dropped: a wrong setting stops the host here, before a visitor meets it. Each request is given its own.
+    ' A wrong setting stops the host here, before a visitor meets it. The options are made only to be checked, and dropped: each request is given its own.
     SiteOptions.Create builder.Configuration
+    PublicDatabase.Check builder.Configuration
 
     AddServices builder.Services
 End Sub
@@ -20,4 +21,6 @@ Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
     services.AddScoped IPages, PublishedPages
     services.AddScoped IMessages, SiteMessages
     services.AddScoped ISwitches, DefaultSwitches
+    services.AddScoped IPublicDatabase, PublicDatabase
+    services.AddScoped IDownloads, SqlDownloads
 End Sub

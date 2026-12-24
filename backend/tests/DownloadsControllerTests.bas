@@ -1,0 +1,108 @@
+Attribute VB_Name = "DownloadsControllerTests"
+'@Folder("SiteTests")
+'@TestModule
+Option Explicit
+
+Private Const Address As String = "https://github.com/invented/tool/releases/download/v2/tool.zip"
+
+' The switches of a site whose downloads are on, and the others off.
+Private Function DownloadsOn() As FakeSwitches
+    Set DownloadsOn = New FakeSwitches
+    DownloadsOn.KeyOn = "downloads"
+End Function
+
+Private Function DownloadsWith(ByVal link As String) As FakeDownloads
+    Set DownloadsWith = New FakeDownloads
+    DownloadsWith.Link = link
+    Set DownloadsWith.Given = New Collection
+End Function
+
+' The site's own service, over a database that can't be reached.
+Private Function ControllerWithNoDatabase() As Site.DownloadsController
+    Set ControllerWithNoDatabase = Site.DownloadsController.Create(Site.SqlDownloads.Create(New UnreachableDatabase), DownloadsOn)
+End Function
+
+'@TestMethod("Categories")
+Public Sub Categories_GivesTheOnesOfItsService()
+    Dim downloads As FakeDownloads
+    Set downloads = DownloadsWith(Address)
+    downloads.Given.Add New Site.DownloadCategoryResponse
+
+    Dim answer As RDWeb.Result
+    Set answer = Site.DownloadsController.Create(downloads, DownloadsOn).Categories
+
+    Assert.AreEqual 200&, answer.StatusCode
+    Assert.AreSame downloads.Given, answer.Body
+End Sub
+
+'@TestMethod("Categories")
+Public Sub Categories_WithNothingPublished_IsAnEmptyList()
+    Dim downloads As FakeDownloads
+    Set downloads = DownloadsWith("")
+
+    Dim answer As RDWeb.Result
+    Set answer = Site.DownloadsController.Create(downloads, DownloadsOn).Categories
+
+    Assert.AreEqual 200&, answer.StatusCode
+    Assert.AreSame downloads.Given, answer.Body
+End Sub
+
+'@TestMethod("Categories")
+Public Sub Categories_WhileTheSwitchIsOff_IsNotFound()
+    Assert.AreEqual 404&, Site.DownloadsController.Create(DownloadsWith(Address), New FakeSwitches).Categories.StatusCode
+End Sub
+
+'@TestMethod("Categories")
+Public Sub Categories_WhenTheDatabaseIsOutOfReach_IsItsError_AndNotAnEmptyList()
+    Dim controller As Site.DownloadsController
+    Set controller = ControllerWithNoDatabase
+
+    Dim answer As RDWeb.Result
+    Dim number As Long
+    On Error Resume Next
+    Set answer = controller.Categories
+    number = Err.Number
+    On Error GoTo 0
+
+    Assert.AreEqual RDWeb.DataError.dataUnavailable, number
+    Assert.IsNothing answer
+End Sub
+
+'@TestMethod("Latest")
+Public Sub Latest_OfAPublishedFile_RedirectsToItsAddress()
+    Dim downloads As FakeDownloads
+    Set downloads = DownloadsWith(Address)
+
+    Dim answer As RDWeb.Result
+    Set answer = Site.DownloadsController.Create(downloads, DownloadsOn).Latest("tool.zip")
+
+    Assert.AreEqual 302&, answer.StatusCode
+    Assert.AreEqual Address, answer.Location
+    Assert.AreEqual "tool.zip", downloads.FileAsked
+End Sub
+
+'@TestMethod("Latest")
+Public Sub Latest_OfAFileWithNothingPublished_IsNotFound()
+    Assert.AreEqual 404&, Site.DownloadsController.Create(DownloadsWith(""), DownloadsOn).Latest("tool.zip").StatusCode
+End Sub
+
+'@TestMethod("Latest")
+Public Sub Latest_WhileTheSwitchIsOff_IsNotFound()
+    Assert.AreEqual 404&, Site.DownloadsController.Create(DownloadsWith(Address), New FakeSwitches).Latest("tool.zip").StatusCode
+End Sub
+
+'@TestMethod("Latest")
+Public Sub Latest_WhenTheDatabaseIsOutOfReach_IsItsError_AndNotAMissingFile()
+    Dim controller As Site.DownloadsController
+    Set controller = ControllerWithNoDatabase
+
+    Dim answer As RDWeb.Result
+    Dim number As Long
+    On Error Resume Next
+    Set answer = controller.Latest("tool.zip")
+    number = Err.Number
+    On Error GoTo 0
+
+    Assert.AreEqual RDWeb.DataError.dataUnavailable, number
+    Assert.IsNothing answer
+End Sub
