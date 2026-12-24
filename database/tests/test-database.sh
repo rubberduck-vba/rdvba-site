@@ -292,6 +292,59 @@ found=$(run_script filled.sql) || true
 if [[ $found == *'4.0|2026-01-31|f|f'*'2.0||t|t'* ]]; then passed 'the script withdraws a version'; else failed 'the script withdraws a version' "$found"; fi
 allowed rdvba_open 'no longer reads it' '0' "SELECT count(*) FROM pub.download WHERE version = '4.0'"
 
+# scripts/category.sql, run the same way
+cp "$source/scripts/category.sql" filled.sql
+categories="SELECT download_category FROM site.download_category ORDER BY id"
+query rdvba_owner "$categories" >before.txt
+if found=$(run_script filled.sql); then failed 'the category script refuses a template left unfilled' "$found"
+elif [[ $found == *'violates check constraint'* ]]; then passed 'the category script refuses a template left unfilled'
+else failed 'the category script refuses a template left unfilled' "$found"; fi
+if found=$(diff before.txt <(query rdvba_owner "$categories")); then passed 'and changes nothing'; else failed 'and changes nothing' "$found"; fi
+
+fill key invented-manuals
+fill title_en Manuals
+fill title_fr "Guides de l''outil"
+fill description_en Invented.
+fill description_fr Inventés.
+fill position 3
+found=$(run_script filled.sql) || true
+if [[ $found == *'added|invented-manuals'*'invented-tools|Tools|Outils|1|2'*'invented-drafts|Drafts|Brouillons|2|0'*"invented-manuals|Manuals|Guides de l'outil|3|0"* ]]; then
+    passed 'the script adds a category, and lists each one with its published downloads'
+else failed 'the script adds a category, and lists each one with its published downloads' "$found"; fi
+query rdvba_owner "$categories" >added.txt
+found=$(run_script filled.sql) || true
+if [[ $found == *'corrected|invented-manuals'* ]]; then passed 'the category script runs again'; else failed 'the category script runs again' "$found"; fi
+if found=$(diff added.txt <(query rdvba_owner "$categories")); then passed 'and gives the same row'; else failed 'and gives the same row' "$found"; fi
+
+fill title_en Handbooks
+fill title_fr "Manuels de l''outil"
+fill description_en Corrected.
+fill description_fr Corrigés.
+fill position 0
+found=$(run_script filled.sql) || true
+if [[ $found == *'corrected|invented-manuals'*"invented-manuals|Handbooks|Manuels de l'outil|0|0"*'invented-tools|'* ]]; then
+    passed 'the script corrects a category, and lists it at its new position'
+else failed 'the script corrects a category, and lists it at its new position' "$found"; fi
+allowed rdvba_owner 'and its descriptions are the new ones' 'Corrected. Corrigés.' \
+    "SELECT description_en || ' ' || description_fr FROM site.download_category WHERE key = 'invented-manuals'"
+if found=$(diff before.txt <(query rdvba_owner "$categories" | grep -v ',invented-manuals,')); then passed 'and changes no other category'
+else failed 'and changes no other category' "$found"; fi
+
+# the category that the script made takes a download from scripts/download.sql
+cp "$source/scripts/download.sql" filled.sql
+fill category invented-manuals
+fill file_name manual.pdf
+fill version 1.0
+fill url https://github.com/invented/manual/releases/download/v1/manual.pdf
+fill size_bytes 500
+fill sha256 "$(printf 'd4%.0s' {1..32})"
+fill title_en Manual
+fill title_fr Manuel
+found=$(run_script filled.sql) || true
+if [[ $found == *'added|manual.pdf|1.0'* ]]; then passed 'the new category takes a download'; else failed 'the new category takes a download' "$found"; fi
+allowed rdvba_open 'reads the category that the script added, with its download' 'Handbooks manual.pdf' \
+    "SELECT c.title_en || ' ' || d.file_name FROM pub.download_category AS c JOIN pub.download AS d ON d.category_id = c.id WHERE c.key = 'invented-manuals'"
+
 # --- the log
 
 # the error quotes the row to the one who sent it, and the log doesn't
