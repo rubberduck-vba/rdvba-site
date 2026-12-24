@@ -1,5 +1,5 @@
-# Deploys the release that a green run of Build and Test made on main: to staging by itself, then to production when someone starts it. It builds nothing, and
-# it never runs for a pull request. deploy/README.md says how it works and names the secrets, which are in the two environments.
+# Deploys the release that a green run of Build and Test made on main: to staging by itself, when it has a server, then to production when someone starts it.
+# It builds nothing, and it never runs for a pull request. deploy/README.md says how it works and names the secrets, which are in the two environments.
 name: Deploy
 
 on:
@@ -12,7 +12,7 @@ on:
     inputs:
       # not the release's name: GitHub hides a secret's digits wherever they are, such as the port's in a name.
       run:
-        description: The run of Deploy that put the release on staging, by the number in its page's address
+        description: The run of Deploy that offered the release, by the number in its page's address
         required: true
         type: string
 
@@ -53,8 +53,8 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: ./deploy/check-secrets.sh staging
 
+      # with no server, the release is still proven and offered. With a server, what follows a failed deployment doesn't run, and nothing is offered.
       - name: Get the release
-        if: steps.secrets.outputs.ready == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release
@@ -64,7 +64,6 @@ jobs:
 
       - name: Prove where it comes from
         id: proof
-        if: steps.secrets.outputs.ready == 'true'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: ${{ runner.temp }}/release/release.tar.gz
@@ -79,17 +78,20 @@ jobs:
           PROOF: ${{ steps.proof.outputs.bundle-path }}
         run: ./deploy/send-release.sh "$RUNNER_TEMP/release/release.tar.gz" "$PROOF"
 
-      # production takes it from here, so it is kept only once staging runs it.
-      - name: Keep what staging runs
-        if: steps.secrets.outputs.ready == 'true'
+      # production takes it from here. The file untried says that staging had no server to run it.
+      - name: Keep it for production
         env:
+          READY: ${{ steps.secrets.outputs.ready }}
           PROOF: ${{ steps.proof.outputs.bundle-path }}
         run: |
           cp "$PROOF" "$RUNNER_TEMP/release/proof.jsonl"
+          if [[ $READY != true ]]; then
+              touch "$RUNNER_TEMP/release/untried"
+              echo 'Staging has no server, so this release was **not tried there**.' >>"$GITHUB_STEP_SUMMARY"
+          fi
           echo 'To put it in production, start Deploy by hand with the number of this run, which is in the address of this page.' >>"$GITHUB_STEP_SUMMARY"
 
       - name: Offer it to production
-        if: steps.secrets.outputs.ready == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deployed
@@ -111,7 +113,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      actions: read # the release is in staging's run
+      actions: read # the release is in the run that offered it
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -127,7 +129,7 @@ jobs:
         run: ./deploy/check-secrets.sh production
 
       # a release that failed on staging isn't there, and this says so before anything is downloaded.
-      - name: Look at the run that put it on staging
+      - name: Look at the run that offered it
         if: steps.secrets.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -136,7 +138,7 @@ jobs:
           [[ $RUN =~ ^[1-9][0-9]{0,17}$ ]] || { echo '::error title=Not deployed::That is not the number of a run.'; exit 1; }
           found=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '"\(.path) \(.event) \(.head_branch) \(.conclusion)"')
           if [[ $found != .github/workflows/deploy.yml*' workflow_run main success' ]]; then
-              echo '::error title=Not deployed::That is not a run of Deploy that put a release on staging.'
+              echo '::error title=Not deployed::That is not a run of Deploy that offered a release.'
               exit 1
           fi
 
@@ -148,6 +150,16 @@ jobs:
           path: ${{ runner.temp }}/release
           run-id: ${{ inputs.run }}
           github-token: ${{ github.token }}
+
+      - name: Say whether staging ran it
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          if [[ -e $RUNNER_TEMP/release/untried ]]; then
+              echo '::warning title=Not tried on staging::Staging had no server for this release.'
+              echo 'Staging had no server, so this release was **not tried there**.' >>"$GITHUB_STEP_SUMMARY"
+          else
+              echo 'Staging ran this release.' >>"$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Refuse a draft
         if: steps.secrets.outputs.ready == 'true'

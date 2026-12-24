@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tries what a deployment does before it reaches a server: with no secret it stops with a notice, and nothing after it runs. Production
-# refuses a draft too.
+# Tries what a deployment does before it reaches a server: with no secret, nothing is sent, and a notice says so. Production refuses a draft, and says when
+# staging had no server to run the release.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 workflow=.github/workflows/deploy.yml
@@ -64,15 +64,36 @@ same 'its secrets are the four' 'DEPLOY_HOST DEPLOY_KEY DEPLOY_KNOWN_HOSTS DEPLO
 for job in staging production; do
     export job
     same "$job: nothing runs before the secrets are looked for" 'secrets' "$(yq '.jobs[strenv(job)].steps[1].id' "$workflow")"
-    same "$job: each step after that is skipped without them" "steps.secrets.outputs.ready == 'true'" \
-        "$(yq '.jobs[strenv(job)].steps[2:] | map(.if) | unique | join(", ")' "$workflow")"
     same "$job: it uses the environment of its name" "$job" "$(yq '.jobs[strenv(job)].environment' "$workflow")"
 done
-same 'staging keeps a release only after its deployment' 'Deploy, Keep what staging runs, Offer it to production' \
+same 'production: each step after that is skipped without them' "steps.secrets.outputs.ready == 'true'" \
+    "$(yq '.jobs.production.steps[2:] | map(.if) | unique | join(", ")' "$workflow")"
+# the others have no condition of their own, so a failure before them skips them.
+same 'staging: only the deployment is skipped without them' "Deploy: steps.secrets.outputs.ready == 'true'" \
+    "$(yq '[.jobs.staging.steps[] | select(has("if")) | .name + ": " + .if] | join(", ")' "$workflow")"
+same 'staging offers a release only after its deployment' 'Deploy, Keep it for production, Offer it to production' \
     "$(yq '.jobs.staging.steps[-3:] | map(.name) | join(", ")' "$workflow")"
-same 'and production takes only what staging kept' 'deployed deployed' \
+same 'and production takes only what staging offered' 'deployed deployed' \
     "$(yq '[.jobs.staging.steps[-1].with.name, (.jobs.production.steps[] | select(.uses == "actions/download-artifact*") | .with.name)] | join(" ")' "$workflow")"
 same 'production looks for drafts right before its deployment' 'Refuse a draft, Deploy' "$(yq '.jobs.production.steps[-2:] | map(.name) | join(", ")' "$workflow")"
+
+# told <ready>: what the summary of staging's run says of a release, then the summary of production's, by running the steps of the workflow
+told() {
+    local folder step
+    folder=$(mktemp -d)
+    mkdir "$folder/release"
+    echo '{}' >"$folder/proof"
+    for step in '.jobs.staging.steps[] | select(.name == "Keep it for production")' '.jobs.production.steps[] | select(.name == "Say whether staging ran it")'; do
+        : >"$folder/summary"
+        env -i PATH="$PATH" RUNNER_TEMP="$folder" GITHUB_STEP_SUMMARY="$folder/summary" PROOF="$folder/proof" READY="$1" \
+            bash -e -c "$(yq "$step | .run" "$workflow")" >/dev/null || echo 'failed'
+        if grep -q 'not tried' "$folder/summary"; then echo 'not tried'; elif grep -q 'ran this' "$folder/summary"; then echo 'ran'; else echo 'nothing'; fi
+    done | paste -sd' '
+    rm -r -- "$folder"
+}
+same 'with a server, production says that staging ran the release' 'nothing ran' "$(told true)"
+same 'with none, both runs say that it was not tried' 'not tried not tried' "$(told false)"
+
 # shellcheck disable=SC2016 # the ${{ is GitHub's, and is looked for as it is
 same 'no command is written with a value in it' '0' "$(yq '[.jobs[].steps[].run | select(. != null) | select(contains("${{"))] | length' "$workflow")"
 
