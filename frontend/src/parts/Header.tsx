@@ -8,7 +8,7 @@ import { type Language, type PageName, pageNamed } from '../../pages.ts';
 import { company } from '../company.ts';
 import { Icon } from './Icon.tsx';
 import { Live } from './Live.tsx';
-import { Logo } from './Logo.tsx';
+import { ThemedLogo } from './Logo.tsx';
 import { Menu } from './Menu.tsx';
 
 const texts = {
@@ -46,7 +46,7 @@ export function Header({ language, current, otherAddress }: HeaderProps) {
         <header>
             <nav className="navbar navbar-expand-lg border-bottom mx-2 px-3" aria-label={texts.navigation[language]}>
                 <a className="navbar-brand" href={pageNamed('home').addresses[language][0]}>
-                    <Logo width={72} alt="" />
+                    <ThemedLogo width={72} alt="" />
                     <strong className="d-block fs-3 lh-sm opacity-75">rubberduckvba.ca</strong>
                     <small className="d-block fs-6 text-body-secondary">{company.name}</small>
                 </a>

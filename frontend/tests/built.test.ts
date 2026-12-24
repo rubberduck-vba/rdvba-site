@@ -107,6 +107,15 @@ test('no link or file of the site is missing', () => {
     assert.deepEqual(missing, []);
 });
 
+test('the logo at the foot of a page is the blue one, in both themes', () => {
+    for (const { name, html } of htmlFiles) {
+        const images = tagsOf(html.slice(html.indexOf('<footer'))).filter(tag => tag.name === 'img');
+        assert.deepEqual(images.map(tag => tag.attributes.get('src')), ['/images/vector-ducky.svg'], name);
+        assert.equal(images[0]!.attributes.get('class'), undefined, name);
+    }
+    assert.match(files.get('images/vector-ducky.svg')!.toString('utf8'), /#5f8dd3/);
+});
+
 test('the weights are under their limits', t => {
     const kilobyte = 1024;
     const limits = { scripts: 100 * kilobyte, styles: 40 * kilobyte, image: 150 * kilobyte, page: 600 * kilobyte };
