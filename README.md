@@ -16,9 +16,9 @@ This project demonstrates the RDCore platform running in production; it serves a
 
 ## What works
 
-The front end, in React and TypeScript, writes each page to an HTML file in French and in English. Home, about, FAQ, roadmap and contact have their texts; privacy and terms are placeholders. Downloads and news ask the backend for what they show: until it has their routes, the pages say where else to look. The site's message doesn't show yet: the page needs the message's kind, which the backend's answer doesn't have.
+The front end, in React and TypeScript, writes each page to an HTML file in French and in English. Home, about, FAQ, roadmap and contact have their texts; privacy and terms are placeholders. Downloads and news ask the backend for what they show. It has no route for the news yet, so that page says where else to look, as the downloads do when there is no answer. The site's message doesn't show yet: the page needs the message's kind, which the backend's answer doesn't have.
 
-The backend answers five routes. None needs a user or a database.
+The backend answers seven routes. None needs a user, and only the downloads need the database.
 
 |Route|Answer|
 |---|---|
@@ -27,6 +27,8 @@ The backend answers five routes. None needs a user or a database.
 |`GET /api/content/{page}/{lang}`|The text of a page, as HTML, in `en` or `fr`: `{"content":"…"}`. A page or a language the site doesn't have is a 404. The one page there is now is a placeholder.|
 |`GET /api/admin/sitemessage`|The message that every page shows between two dates, in both languages, and whether it shows now.|
 |`GET /api/admin/sitestatus`|The site's switches, with the texts the pages show for each.|
+|`GET /api/downloads/categories`|The categories of files, each with its published versions, from the [database](database/README.md). A 404 while the downloads' switch is off.|
+|`GET /api/downloads/item/{file}`|Sends the visitor to the newest published version of a file. A file the site doesn't offer is a 404.|
 
 A route is a procedure of a class module, and annotations make it one. The essentials of [`HealthController`](backend/site/HealthController.cls):
 
@@ -46,6 +48,7 @@ End Function
 ```vb
 Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
     SiteOptions.Create builder.Configuration
+    PublicDatabase.Check builder.Configuration
 
     AddServices builder.Services
 End Sub
@@ -57,6 +60,8 @@ Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
     services.AddScoped IPages, PublishedPages
     services.AddScoped IMessages, SiteMessages
     services.AddScoped ISwitches, DefaultSwitches
+    services.AddScoped IPublicDatabase, PublicDatabase
+    services.AddScoped IDownloads, SqlDownloads
 End Sub
 ```
 
@@ -79,11 +84,13 @@ With Git, PowerShell 7.4 or later, and the [.NET 11 SDK](https://dotnet.microsof
 ./tools/Test-Backend.ps1
 ```
 
-The first script gets the published platform, at the versions [`Versions.bas`](backend/site/Versions.bas) declares, into `.platform`. The second checks how the pages' texts are published, compiles the backend, runs its tests, and calls its routes on a local port. Then, to serve the backend yourself on Linux (on Windows, the host is `RDCore.Web.Host.exe`), publish the texts to a folder outside the repository, give the host that folder's full path in `SITE_RELEASE`, and start it:
+The first script gets the published platform, at the versions [`Versions.bas`](backend/site/Versions.bas) declares, into `.platform`. The second checks how the pages' texts are published, compiles the backend, runs its tests, and calls its routes on a local port. Then, to serve the backend yourself on Linux (on Windows, the host is `RDCore.Web.Host.exe`), publish the texts to a folder outside the repository, give the host that folder's full path in `SITE_RELEASE`, tell it how to reach the database, and start it. The host doesn't start without the database's settings, but it does when no database answers: only the downloads' routes are then errors.
 
 ```powershell
 ./tools/Publish-Content.ps1 -Destination ../release
 $env:SITE_RELEASE = (Resolve-Path ../release).Path
+$env:RDWeb__Data__open__Provider = 'PostgreSQL'
+$env:RDWeb__Data__open__ConnectionString = 'Host=localhost;Database=rdvba;Username=rdvba_open'
 ./.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
 ```
 

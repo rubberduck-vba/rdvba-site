@@ -72,7 +72,7 @@ The system users and the database come first: see [the database's README](../dat
 
 ## Settings
 
-[`site.env.example`](site.env.example) names the settings of the host that serves the backend, with no values. A setting is an environment variable of the host's process. Leave out the ones you don't need: the host has a default for each, except the program it serves and `SITE_RELEASE`. Always give `AllowedHosts`: its default is any name.
+[`site.env.example`](site.env.example) names the settings of the host that serves the backend, with no values. A setting is an environment variable of the host's process. Leave out the ones you don't need: the host has a default for each, except the program it serves, `SITE_RELEASE` and the database. Always give `AllowedHosts`: its default is any name.
 
 On a server, [`rdvba-site.service`](server/rdvba-site.service) gives `ASPNETCORE_URLS`, `RDWeb__Composition`, `SITE_RELEASE` and `TZ`, and `/etc/rdvba/site.env` the others. A name in that file wins over the service's, even with no value.
 
@@ -84,6 +84,7 @@ On a server, [`rdvba-site.service`](server/rdvba-site.service) gives `ASPNETCORE
 |`RDWeb__Composition`|The program: the `.rdcomposition` file that `rdc compose` writes, with its `Symbols` folder beside it when it has one.|
 |`RDWeb__Pool__MaxMachines`|The requests that run at the same time, at most. The number of processors by default.|
 |`RDWeb__ForwardedHeaders__KnownProxies`|The addresses of the proxies the host believes, besides its own machine.|
+|`RDWeb__Data__open__Provider`, `RDWeb__Data__open__ConnectionString`|Required. The database `open`, which the public routes read as `rdvba_open`: `PostgreSQL`, and how to reach it. Without them, the host doesn't start, and its error names the setting. It starts when the database doesn't answer: only the routes that read it are then errors.|
 |`SITE_RELEASE`|Required. The full path of the release's folder, where [`Publish-Content.ps1`](../tools/Publish-Content.ps1) writes the pages' texts and the site's message, in `content`. The program reads them there at each request. Without this setting, or with a path that isn't full, the host doesn't start, and its error names the setting.|
 |`TZ`|The time zone of the host's process, on Linux. Give it `UTC`: the dates of the site's message are in UTC, and RD-VBA's `Now` is the local time.|
 

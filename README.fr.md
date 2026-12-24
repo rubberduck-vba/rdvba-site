@@ -16,9 +16,9 @@ Ce projet démontre la plateforme RDCore en production, où elle sert un API ASP
 
 ## Ce qui fonctionne
 
-L'interface, en React et TypeScript, écrit chaque page dans un fichier HTML, en français et en anglais. L'accueil, À propos, la FAQ, la feuille de route et Nous joindre ont leurs textes; la confidentialité et les conditions sont des pages provisoires. Les téléchargements et les actualités demandent au backend ce qu'ils affichent : tant qu'il n'a pas leurs routes, les pages disent où chercher ailleurs. Le message du site ne s'affiche pas encore : la page a besoin du type du message, que la réponse du backend ne donne pas.
+L'interface, en React et TypeScript, écrit chaque page dans un fichier HTML, en français et en anglais. L'accueil, À propos, la FAQ, la feuille de route et Nous joindre ont leurs textes; la confidentialité et les conditions sont des pages provisoires. Les téléchargements et les actualités demandent au backend ce qu'ils affichent. Il n'a pas encore de route pour les actualités : cette page dit donc où chercher ailleurs, comme celle des téléchargements quand elle n'obtient pas de réponse. Le message du site ne s'affiche pas encore : la page a besoin du type du message, que la réponse du backend ne donne pas.
 
-Le backend répond à cinq routes. Aucune ne demande un utilisateur ou une base de données.
+Le backend répond à sept routes. Aucune ne demande un utilisateur, et seuls les téléchargements demandent la base de données.
 
 |Route|Réponse|
 |---|---|
@@ -27,6 +27,8 @@ Le backend répond à cinq routes. Aucune ne demande un utilisateur ou une base 
 |`GET /api/content/{page}/{lang}`|Le texte d'une page, en HTML, en `en` ou en `fr` : `{"content":"…"}`. Une page ou une langue que le site n'a pas donne un 404. La seule page pour l'instant est une page provisoire.|
 |`GET /api/admin/sitemessage`|Le message que toutes les pages montrent entre deux dates, dans les deux langues, et s'il s'affiche en ce moment.|
 |`GET /api/admin/sitestatus`|Les interrupteurs du site, avec les textes que les pages montrent pour chacun.|
+|`GET /api/downloads/categories`|Les catégories de fichiers, chacune avec ses versions publiées, tirées de la [base de données](database/README.md). Un 404 quand l'interrupteur des téléchargements est désactivé.|
+|`GET /api/downloads/item/{file}`|Envoie le visiteur à la plus récente version publiée d'un fichier. Un fichier que le site n'offre pas donne un 404.|
 
 Une route est une procédure d'un module de classe, et ce sont des annotations qui en font une. L'essentiel de [`HealthController`](backend/site/HealthController.cls) :
 
@@ -46,6 +48,7 @@ End Function
 ```vb
 Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
     SiteOptions.Create builder.Configuration
+    PublicDatabase.Check builder.Configuration
 
     AddServices builder.Services
 End Sub
@@ -57,6 +60,8 @@ Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
     services.AddScoped IPages, PublishedPages
     services.AddScoped IMessages, SiteMessages
     services.AddScoped ISwitches, DefaultSwitches
+    services.AddScoped IPublicDatabase, PublicDatabase
+    services.AddScoped IDownloads, SqlDownloads
 End Sub
 ```
 
@@ -79,11 +84,13 @@ Avec Git, PowerShell 7.4 ou plus récent, et le [SDK .NET 11](https://dotnet.mic
 ./tools/Test-Backend.ps1
 ```
 
-Le premier script obtient la plateforme publiée, aux versions que [`Versions.bas`](backend/site/Versions.bas) déclare, dans `.platform`. Le second vérifie la publication des textes des pages, compile le backend, exécute ses tests, et appelle ses routes sur un port local. Ensuite, pour servir le backend vous-même sous Linux (sous Windows, l'hôte est `RDCore.Web.Host.exe`), publiez les textes dans un dossier hors du référentiel, donnez à l'hôte le chemin complet de ce dossier dans `SITE_RELEASE`, et démarrez-le :
+Le premier script obtient la plateforme publiée, aux versions que [`Versions.bas`](backend/site/Versions.bas) déclare, dans `.platform`. Le second vérifie la publication des textes des pages, compile le backend, exécute ses tests, et appelle ses routes sur un port local. Ensuite, pour servir le backend vous-même sous Linux (sous Windows, l'hôte est `RDCore.Web.Host.exe`), publiez les textes dans un dossier hors du référentiel, donnez à l'hôte le chemin complet de ce dossier dans `SITE_RELEASE`, dites-lui comment joindre la base de données, et démarrez-le. L'hôte ne démarre pas sans les paramètres de la base de données, mais il démarre quand aucune base de données ne répond : seules les routes des téléchargements donnent alors une erreur.
 
 ```powershell
 ./tools/Publish-Content.ps1 -Destination ../release
 $env:SITE_RELEASE = (Resolve-Path ../release).Path
+$env:RDWeb__Data__open__Provider = 'PostgreSQL'
+$env:RDWeb__Data__open__ConnectionString = 'Host=localhost;Database=rdvba;Username=rdvba_open'
 ./.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
 ```
 
