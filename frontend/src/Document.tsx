@@ -5,6 +5,7 @@ import { NotFound } from './pages/NotFound.tsx';
 import { PageContent } from './pages/PageContent.tsx';
 import { Footer } from './parts/Footer.tsx';
 import { Header } from './parts/Header.tsx';
+import { Live } from './parts/Live.tsx';
 import { defaultTheme } from './theme.ts';
 
 const texts = { skip: { fr: 'Aller au contenu', en: 'Skip to the content' } };
@@ -25,6 +26,7 @@ export const Document = ({ language, page, assets }: DocumentProps) => (
             <body>
                 <a className="skip-link visually-hidden-focusable" href="#content">{texts.skip[language]}</a>
                 <Header page={page} />
+                <Live part="message" />
                 <div className="d-flex">
                     <SideStrip />
                     <main id="content" tabIndex={-1} className="col-12 col-md-10 my-2 px-2">

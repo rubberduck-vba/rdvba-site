@@ -10,8 +10,7 @@ export const otherLanguage = (language: Language): Language => (language === 'fr
 export type Text = Readonly<Record<Language, string>>;
 
 export type PageName =
-    | 'home' | 'about' | 'downloads' | 'marketplace' | 'news' | 'privacy' | 'terms' | 'roadmap' | 'faq' | 'contact'
-    | 'profile';
+    | 'home' | 'about' | 'downloads' | 'news' | 'privacy' | 'terms' | 'roadmap' | 'faq' | 'contact';
 
 /**
  * One page. The first address of a language is its main one; the others are copies that name it as canonical.
@@ -25,8 +24,6 @@ export interface Page {
     readonly addresses: Readonly<Record<Language, readonly [string, ...string[]]>>;
     /** Which download category is open. */
     readonly category?: string;
-    /** Kept out of search engines. */
-    readonly unlisted?: boolean;
 }
 
 const downloads = {
@@ -66,25 +63,13 @@ export const pages: readonly Page[] = [
         description: { fr: 'Les articles récents du blogue.', en: 'Recent posts from the blog.' },
         addresses: { fr: ['/actualites'], en: ['/news'] },
     },
-    { ...downloads, addresses: { fr: ['/telechargements'], en: ['/downloads'] } },
+    // The shop had the second addresses. There is no shop, so its old links lead to the downloads.
+    { ...downloads, addresses: { fr: ['/telechargements', '/marche'], en: ['/downloads', '/marketplace'] } },
     category('rdcore'),
     category('rubberduck-v2-x'),
     // The address with a space is the one that was published first.
     category('rubberduck-style-guide', 'rubberduck-style guide'),
     category('archives'),
-    {
-        name: 'marketplace',
-        title: { fr: 'Boutique', en: 'Shop' },
-        description: { fr: 'Les extensions de la plateforme.', en: 'The platform\'s extensions.' },
-        addresses: { fr: ['/marche'], en: ['/marketplace'] },
-    },
-    {
-        name: 'profile',
-        title: { fr: 'Compte', en: 'Account' },
-        description: { fr: 'Votre profil et vos consentements.', en: 'Your profile and your consents.' },
-        addresses: { fr: ['/profil'], en: ['/profile'] },
-        unlisted: true,
-    },
     {
         name: 'about',
         title: { fr: 'À propos', en: 'About' },

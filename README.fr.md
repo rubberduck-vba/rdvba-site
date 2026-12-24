@@ -16,7 +16,7 @@ Ce projet démontre la plateforme RDCore en production, où elle sert un API ASP
 
 ## Ce qui fonctionne
 
-L'interface, en React et TypeScript, écrit chaque page dans un fichier HTML, en français et en anglais. L'accueil, À propos, la FAQ, la feuille de route et Nous joindre ont leurs textes; les actualités, les téléchargements, le compte, la boutique, la confidentialité et les conditions sont des pages provisoires. Elle n'appelle pas encore le backend.
+L'interface, en React et TypeScript, écrit chaque page dans un fichier HTML, en français et en anglais. L'accueil, À propos, la FAQ, la feuille de route et Nous joindre ont leurs textes; la confidentialité et les conditions sont des pages provisoires. Les téléchargements, les actualités et le message du site demandent au backend ce qu'ils affichent : tant qu'il n'a pas leurs routes, les pages disent où chercher ailleurs.
 
 Le backend répond à cinq routes. Aucune ne demande un utilisateur ou une base de données.
 
