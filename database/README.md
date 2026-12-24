@@ -45,7 +45,7 @@ One mistake can't be undone: a change that ends its own transaction. The script 
 psql -X -U rdvba_owner -d rdvba -f - < download.sql
 ```
 
-It prints `added` or `corrected`, then every version of that file: its date, whether it is published, and whether it is the one that the file's lasting address gives. The same copy run twice gives the same row. An error, such as an unknown category, a title missing in one language or an address elsewhere than on GitHub and the site, leaves the database as it was.
+It prints `added` or `corrected`, then every version of that file: its date, whether it is published, and whether it is the newest published one (`is_the_link`). The same copy run twice gives the same row. An error, such as an unknown category, a title missing in one language or an address elsewhere than on GitHub and the site, leaves the database as it was.
 
 ## Setting up a server
 

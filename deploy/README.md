@@ -51,7 +51,18 @@ Both environments accept the `main` branch only, and `production` has a required
 
 ## Setting up a server
 
-The system users, the folders and the database come first: see [the database's README](../database/README.md#setting-up-a-server). The server needs the ASP.NET Core 11 runtime, Caddy, PostgreSQL's client, `age`, `curl` and the GitHub CLI, which checks the proof and needs no account.
+The system users and the database come first: see [the database's README](../database/README.md#setting-up-a-server). `rdvba-deploy` needs a login shell, such as `/bin/bash`: sshd runs its command through it. The server needs the ASP.NET Core 11 runtime, Caddy, PostgreSQL's client, `age`, `curl` and the GitHub CLI, which checks the proof and needs no account.
+
+`install.sh` also expects these, and makes none of them:
+
+|What|Details|
+|---|---|
+|`/srv/rdvba/releases`|Owned by `rdvba-deploy`.|
+|`/etc/rdvba`|Owned by root.|
+|`/var/lib/rdvba-deploy`|Owned by `rdvba-deploy`.|
+|`/var/backups/rdvba`, in production|Owned by `rdvba-deploy`, mode 750.|
+|`/etc/rdvba/backup.pub`, in production|The `age` public key that backups are encrypted for. Its private half stays off the server.|
+|`AllowUsers` in sshd's settings|It names your own user already, so that adding `rdvba-deploy` doesn't lock you out.|
 
 1. Make a key for this server only: `ssh-keygen -t ed25519`, with no passphrase.
 2. Copy this folder and the key's `.pub` file to the server, and run `sudo bash deploy/server/install.sh staging <key.pub>`, or `production`. Running it again updates the files. A deployment never does, so run it after each change of `server/`.

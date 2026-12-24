@@ -16,7 +16,7 @@ This project demonstrates the RDCore platform running in production; it serves a
 
 ## What works
 
-The front end, in React and TypeScript, writes each page to an HTML file in French and in English. Home, about, FAQ, roadmap and contact have their texts; privacy and terms are placeholders. Downloads and news ask the backend for what they show: until it has their routes, the pages say where else to look. The site's message doesn't show yet: the page needs its kind, which the backend's answer doesn't have.
+The front end, in React and TypeScript, writes each page to an HTML file in French and in English. Home, about, FAQ, roadmap and contact have their texts; privacy and terms are placeholders. Downloads and news ask the backend for what they show: until it has their routes, the pages say where else to look. The site's message doesn't show yet: the page needs the message's kind, which the backend's answer doesn't have.
 
 The backend answers five routes. None needs a user or a database.
 
