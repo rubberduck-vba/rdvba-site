@@ -497,7 +497,7 @@ for column in title_en title_fr off_en off_fr on_en on_fr; do
 done
 breaks_rule 'a switch with no key' 23514 "UPDATE site.switch SET key = '' WHERE key = 'github'"
 breaks_rule 'a switch key used twice' 23505 "UPDATE site.switch SET key = 'signups' WHERE key = 'github'"
-allowed rdvba_owner 'a switch added with no state is off' 'false' "
+allowed rdvba_owner 'a switch added with no state is off' 'f' "
     INSERT INTO site.switch (key, title_en, title_fr, off_en, off_fr, on_en, on_fr)
     VALUES ('invented-switch', 'Invented', 'Inventé', 'Off.', 'Fermé.', 'On.', 'Ouvert.') RETURNING is_on"
 
