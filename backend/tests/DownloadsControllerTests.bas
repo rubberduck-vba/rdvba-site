@@ -57,15 +57,15 @@ Public Sub Categories_WhenTheDatabaseIsOutOfReach_IsItsError_AndNotAnEmptyList()
     Dim controller As Site.DownloadsController
     Set controller = ControllerWithNoDatabase
 
+    ' Only an error that leaves the action reaches the handler. Under On Error Resume Next, Err would keep one that the action had swallowed.
+    On Error GoTo Failed
     Dim answer As RDWeb.Result
-    Dim number As Long
-    On Error Resume Next
     Set answer = controller.Categories
-    number = Err.Number
-    On Error GoTo 0
+    Assert.Fail "the action answered, and raised no error"
+    Exit Sub
 
-    Assert.AreEqual RDWeb.DataError.dataUnavailable, number
-    Assert.IsNothing answer
+Failed:
+    Assert.AreEqual RDWeb.DataError.dataUnavailable, Err.Number
 End Sub
 
 '@TestMethod("Latest")
@@ -96,13 +96,13 @@ Public Sub Latest_WhenTheDatabaseIsOutOfReach_IsItsError_AndNotAMissingFile()
     Dim controller As Site.DownloadsController
     Set controller = ControllerWithNoDatabase
 
+    ' Only an error that leaves the action reaches the handler. Under On Error Resume Next, Err would keep one that the action had swallowed.
+    On Error GoTo Failed
     Dim answer As RDWeb.Result
-    Dim number As Long
-    On Error Resume Next
     Set answer = controller.Latest("tool.zip")
-    number = Err.Number
-    On Error GoTo 0
+    Assert.Fail "the action answered, and raised no error"
+    Exit Sub
 
-    Assert.AreEqual RDWeb.DataError.dataUnavailable, number
-    Assert.IsNothing answer
+Failed:
+    Assert.AreEqual RDWeb.DataError.dataUnavailable, Err.Number
 End Sub
