@@ -54,6 +54,7 @@ Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
     AddServices builder.Services
 End Sub
 
+' Each name is the class's default instance ('@PredeclaredId). RDWeb uses only its class.
 Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
     services.AddScoped ISiteOptions, SiteOptions
     services.AddScoped IContentStore, ContentFolder

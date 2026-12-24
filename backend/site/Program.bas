@@ -14,6 +14,7 @@ Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
 End Sub
 
 ' Each service, and the class that provides it. A request that needs one is given its own: RDWeb calls the class's Create, with the services its parameters name.
+' Each name is the class's default instance ('@PredeclaredId). RDWeb uses only its class.
 Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
     services.AddScoped ISiteOptions, SiteOptions
     services.AddScoped IContentStore, ContentFolder
