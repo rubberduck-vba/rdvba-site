@@ -16,6 +16,8 @@ This project demonstrates the RDCore platform running in production; it serves a
 
 ## What works
 
+The front end, in React and TypeScript, writes each page to an HTML file in French and in English. Home, about, FAQ, roadmap and contact have their texts; news, downloads, profile, shop, privacy and terms are placeholders. It doesn't call the backend yet.
+
 The backend answers five routes. None needs a user or a database.
 
 |Route|Answer|
@@ -41,6 +43,7 @@ End Function
 
 |Folder|What it holds|
 |---|---|
+|`frontend`|The pages of the site. See its [README](frontend/README.md).|
 |`backend/site`|The backend, an RD-VBA project.|
 |`backend/tests`|Its tests, an RD-VBA project too, and the check of the running host.|
 |`content`, `database`, `deploy`|The pages' texts, the database's changes and the host's settings. Each has a README with its rules.|
@@ -62,6 +65,18 @@ The first script gets the published platform, at the versions [`Versions.bas`](b
 $env:SITE_RELEASE = (Resolve-Path ../release).Path
 ./.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
 ```
+
+The front end needs Node 22.18 or later:
+
+```bash
+cd frontend
+npm ci --ignore-scripts
+npm run build
+npm test
+npm run preview
+```
+
+The last command serves the pages on <http://localhost:4173>.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change, and [SECURITY.md](SECURITY.md) how to report a vulnerability.
 

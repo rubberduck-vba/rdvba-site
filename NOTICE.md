@@ -8,7 +8,8 @@ Ce fichier accompagne le code source du site [rubberduckvba.ca](https://rubberdu
 ## Licences
 
 - ⚖️ **GPLv3 ou toute version ultérieure** : le code source de ce référentiel. Voir [LICENSE-GPLv3.md](LICENSE-GPLv3.md).
-- ⚖️ **Tous droits réservés** : les textes des pages du site (`content/`), le logo et les images (`assets/`), et les marques de commerce. La GPLv3 ne les couvre pas : une copie du site utilise ses propres textes, son propre logo et son propre nom.
+- ⚖️ **Tous droits réservés** : les textes des pages du site (`content/` et `frontend/src/texts/`), le logo et les images (`assets/` et `frontend/public/images/`), et les marques de commerce. La GPLv3 ne les couvre pas : une copie du site utilise ses propres textes, son propre logo et son propre nom.
+- ⚖️ **CC BY 4.0** : les icônes de `frontend/src/icons/`, tirées sans modification de [Font Awesome Free](https://fontawesome.com) 7.3.1, © Fonticons, Inc. Voir la [licence de Font Awesome Free](https://fontawesome.com/license/free) et le texte de [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Les logos de marques qu'elles représentent appartiennent à leur détenteur et ne servent qu'à désigner ces marques.
 
 Le fichier de licence reproduit le texte officiel de la licence, en anglais. Une version française de cette licence est disponible sur demande.
 
@@ -32,7 +33,8 @@ This file accompanies the source code of the [rubberduckvba.ca](https://rubberdu
 ## Licences
 
 - ⚖️ **GPLv3 or any later version**: the source code in this repository. See [LICENSE-GPLv3.md](LICENSE-GPLv3.md).
-- ⚖️ **All rights reserved**: the texts of the site's pages (`content/`), the logo and the images (`assets/`), and the trademarks. The GPLv3 does not cover them: a copy of the site uses its own texts, its own logo and its own name.
+- ⚖️ **All rights reserved**: the texts of the site's pages (`content/` and `frontend/src/texts/`), the logo and the images (`assets/` and `frontend/public/images/`), and the trademarks. The GPLv3 does not cover them: a copy of the site uses its own texts, its own logo and its own name.
+- ⚖️ **CC BY 4.0**: the icons in `frontend/src/icons/`, taken unchanged from [Font Awesome Free](https://fontawesome.com) 7.3.1, © Fonticons, Inc. See the [Font Awesome Free licence](https://fontawesome.com/license/free) and the text of [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The brand logos some of them draw belong to their owners and are used only to refer to those brands.
 
 The licence file reproduces the official text of the licence, in English. A French version of this licence is available on request.
 

@@ -16,6 +16,8 @@ Ce projet démontre la plateforme RDCore en production, où elle sert un API ASP
 
 ## Ce qui fonctionne
 
+L'interface, en React et TypeScript, écrit chaque page dans un fichier HTML, en français et en anglais. L'accueil, À propos, la FAQ, la feuille de route et Nous joindre ont leurs textes; les actualités, les téléchargements, le compte, la boutique, la confidentialité et les conditions sont des pages provisoires. Elle n'appelle pas encore le backend.
+
 Le backend répond à cinq routes. Aucune ne demande un utilisateur ou une base de données.
 
 |Route|Réponse|
@@ -41,6 +43,7 @@ End Function
 
 |Dossier|Contenu|
 |---|---|
+|`frontend`|Les pages du site. Voir son [README](frontend/README.md), en anglais.|
 |`backend/site`|Le backend, un projet RD-VBA.|
 |`backend/tests`|Ses tests, un projet RD-VBA aussi, et la vérification de l'hôte en marche.|
 |`content`, `database`, `deploy`|Les textes des pages, les changements de la base de données et les paramètres de l'hôte. Chacun a un README avec ses règles, en anglais.|
@@ -62,6 +65,18 @@ Le premier script obtient la plateforme publiée, aux versions que [`Versions.ba
 $env:SITE_RELEASE = (Resolve-Path ../release).Path
 ./.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
 ```
+
+L'interface demande Node 22.18 ou plus récent :
+
+```bash
+cd frontend
+npm ci --ignore-scripts
+npm run build
+npm test
+npm run preview
+```
+
+La dernière commande sert les pages sur <http://localhost:4173>.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) dit comment proposer un changement, et [SECURITY.md](SECURITY.md) comment signaler une faille.
 

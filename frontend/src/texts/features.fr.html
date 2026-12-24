@@ -1,0 +1,27 @@
+<h3>Votre code, tel quel</h3>
+<ul>
+    <li>RDCore lit les fichiers sources des projets VBA et VB6 (<code>.bas</code>, <code>.cls</code>, <code>.frm</code>), ainsi que les scripts VBScript (<code>.vbs</code>).</li>
+    <li>Un projet est un dossier muni d'un fichier <code>.rdproj</code>, qui nomme ses modules et ses références. Il se range dans un gestionnaire de versions, comme n'importe quel code.</li>
+    <li>À partir du <code>.vbp</code> d'un <a href="https://rubberduck-vba.github.io/RDCore/vb6-projects.fr.html">projet VB6</a>, <code>rdc import</code> crée ce fichier sans toucher à l'original.</li>
+</ul>
+<h3>Un éditeur qui connaît VBA</h3>
+<ul>
+    <li>Diagnostics, complétion, aide sur les paramètres et info-bulles pendant que vous écrivez.</li>
+    <li>Définitions, références, hiérarchies d'appels et de types, à la grandeur du projet.</li>
+    <li>Un renommage et des refactorisations qui suivent ce qu'un nom désigne, au-delà de son orthographe.</li>
+    <li>Des outils pour un assistant d'IA : il demande à la plateforme les diagnostics, les symboles et les références, au lieu de les deviner.</li>
+</ul>
+<h3>Des programmes qui s'exécutent</h3>
+<ul>
+    <li>Le code s'exécute à l'invite, dans le débogueur, ou sous la forme d'un programme que produit <code>rdc build</code>.</li>
+    <li>Avec <a href="https://rubberduck-vba.github.io/RDCore/edit-and-continue.fr.html">Modifier et continuer</a>, vous corrigez un programme arrêté à un point d'arrêt, puis il repart de là.</li>
+    <li>Une politique d'exécution décide des bibliothèques et des programmes externes que le code peut appeler.</li>
+    <li>La <a href="https://rubberduck-vba.github.io/RDCore/performance.fr.html">page des performances</a> compare RD-VBA au VBA d'Excel, un cas à la fois, y compris les cas où il est plus lent.</li>
+</ul>
+<h3>Des formulaires sur tous les systèmes</h3>
+<p><a href="https://github.com/rubberduck-vba/RDCore.Forms">RDForms</a> importe les formulaires des projets VB6 et les affiche sous Windows, Linux et macOS. Le code qui les accompagne est exécuté par RDCore.</p>
+<h3>Des extensions</h3>
+<ul>
+    <li><a href="https://github.com/rubberduck-vba/RDCore.UnitTesting">RDTest</a> trouve les tests d'un projet grâce à leurs annotations, les exécute, et peut en faire un rapport pour un serveur d'intégration.</li>
+    <li><a href="https://github.com/rubberduck-vba/RDCore.Web">RDWeb</a> publie des modules RD-VBA sur le web, au moyen d'ASP.NET Core.</li>
+</ul>
