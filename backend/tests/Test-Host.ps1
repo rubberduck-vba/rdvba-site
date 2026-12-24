@@ -103,6 +103,8 @@ finally
     {
         if ($process -and -not $process.HasExited) { $process.Kill($true); $process.WaitForExit() }
     }
-    Remove-Item -LiteralPath $log, $errors, $refusedLog, $refusedErrors
-    Remove-Item -LiteralPath $release -Recurse -Force
+    # on Windows, a process the host started can hold its log a moment longer than the host: a file left in the temporary folder is not a failure, and must
+    # not hide one.
+    Remove-Item -LiteralPath $log, $errors, $refusedLog, $refusedErrors -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $release -Recurse -Force -ErrorAction SilentlyContinue
 }
