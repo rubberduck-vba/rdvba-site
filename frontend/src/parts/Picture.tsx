@@ -7,19 +7,21 @@ interface PictureProps {
     height: number;
     alt: string;
     className?: string;
-    /** The width the picture is shown at, for a `sizes` attribute. The first file's, when there is none. */
-    shownAt?: string;
+    /** Shown at the width of the second file, where the screen has the room. Otherwise, at the width of the first. */
+    large?: boolean;
     /** Below the first screen: the browser gets it when the reader comes near. */
     lazy?: boolean;
 }
 
 /** A picture in two sizes: the browser gets the one its screen needs. */
-export function Picture({ name, widths: [small, large], height, alt, className = '', shownAt = `${small}px`, lazy }: PictureProps) {
-    const file = (width: number) => `/images/${name}-${width}.webp`;
+export function Picture({ name, widths: [first, second], height, alt, className = '', large, lazy }: PictureProps) {
+    const width = large ? second : first;
+    const file = (size: number) => `/images/${name}-${size}.webp`;
     return (
         <img
-            className={`img-fluid ${className}`} src={file(small)} srcSet={`${file(small)} ${small}w, ${file(large)} ${large}w`} sizes={shownAt}
-            width={small} height={height} alt={alt} loading={lazy ? 'lazy' : undefined}
+            className={`img-fluid ${className}`} src={file(first)} srcSet={`${file(first)} ${first}w, ${file(second)} ${second}w`}
+            sizes={large ? `(min-width: ${width}px) ${width}px, 100vw` : `${width}px`}
+            width={width} height={Math.round(height * width / first)} alt={alt} loading={lazy ? 'lazy' : undefined}
         />
     );
 }

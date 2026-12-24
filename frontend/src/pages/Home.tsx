@@ -21,7 +21,7 @@ function Welcome() {
             <h1>{text(home.title)}</h1>
             <Picture
                 name="vivat-cucumis-stonecore" widths={[432, 863]} height={126} alt={text(home.stone)}
-                className="hero my-3" shownAt="(min-width: 900px) 863px, 100vw"
+                className="my-3" large
             />
             <p className="lead measure mx-auto">{text(home.lead)}</p>
             <p>
