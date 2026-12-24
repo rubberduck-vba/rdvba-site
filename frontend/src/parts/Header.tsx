@@ -14,7 +14,7 @@ const texts = {
     unfold: { fr: 'Menu', en: 'Menu' },
 };
 
-const links: readonly PageName[] = ['home', 'news', 'downloads', 'marketplace', 'profile'];
+const links: readonly PageName[] = ['home', 'news', 'downloads'];
 const aboutLinks: readonly PageName[] = ['about', 'faq', 'roadmap', 'privacy', 'terms', 'contact'];
 
 const Brand = () => (

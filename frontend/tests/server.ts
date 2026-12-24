@@ -1,9 +1,10 @@
 // Serves dist/ the way the site's host does: an address without an extension finds its .html file, an unknown one gets
-// 404.html with the status 404, and every answer has the security policy.
+// 404.html with the status 404, and every answer has the security policy. What is under /api is invented.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileOf } from '../pages.ts';
+import { answers } from './answers.ts';
 
 const folder = join(import.meta.dirname, '../dist');
 const port = Number(process.env.PORT ?? 4173);
@@ -34,6 +35,12 @@ createServer(async (request, response) => {
         address = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
     } catch {
         response.writeHead(400).end();
+        return;
+    }
+    if (address.startsWith('/api/')) {
+        const answer = answers[address];
+        response.writeHead(answer ? 200 : address in answers ? 204 : 404, { 'Content-Type': 'application/json' });
+        response.end(answer ? JSON.stringify(answer) : undefined);
         return;
     }
     const found = await find(address);

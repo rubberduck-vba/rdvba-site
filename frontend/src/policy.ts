@@ -16,6 +16,13 @@ export function tagsOf(html: string): Tag[] {
     });
 }
 
+/** The pictures a tag can load: its `src`, and those of its `srcset`, or of a preload's `imagesrcset`. */
+export function picturesOf(attributes: Tag['attributes']): string[] {
+    const sets = [attributes.get('srcset'), attributes.get('imagesrcset')];
+    return [attributes.get('src'), ...sets.flatMap(set => set?.split(',').map(entry => entry.trim().split(/\s+/)[0]))]
+        .filter(address => address !== undefined);
+}
+
 const loads = new Set(['script', 'img', 'source', 'iframe', 'video', 'audio', 'embed']);
 const harmlessLinks = new Set(['canonical', 'alternate']);
 const elsewhere = /^\s*(?:https?:)?\/\//i;
@@ -31,8 +38,8 @@ export function policyProblems(html: string): string[] {
             if (key.startsWith('on')) problems.push(`${key} on <${name}>`);
             if (/^\s*javascript:/i.test(value)) problems.push(`a javascript: address on <${name}>`);
         }
-        const loaded = loads.has(name) ? [attributes.get('src'), ...(attributes.get('srcset')?.split(/[\s,]+/) ?? [])]
-            : name === 'link' && !harmlessLinks.has(attributes.get('rel') ?? '') ? [attributes.get('href')]
+        const loaded = loads.has(name) ? picturesOf(attributes)
+            : name === 'link' && !harmlessLinks.has(attributes.get('rel') ?? '') ? [attributes.get('href'), ...picturesOf(attributes)]
             : [];
         for (const address of loaded) {
             if (address !== undefined && elsewhere.test(address)) problems.push(`<${name}> loads ${address}`);

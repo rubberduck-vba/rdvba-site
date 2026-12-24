@@ -55,7 +55,7 @@ export function Head({ page, assets }: { page?: Page; assets: Assets }) {
             {page && <meta name="description" content={text(page.description)} />}
             {/* head.js asks which page led here, so the policy is stated. */}
             <meta name="referrer" content="strict-origin-when-cross-origin" />
-            {(!page || page.unlisted) && <meta name="robots" content="noindex" />}
+            {!page && <meta name="robots" content="noindex" />}
             {page && <link rel="canonical" href={urlOf(page, language)} />}
             {page && languages.map(each => <link key={each} rel="alternate" hrefLang={each} href={urlOf(page, each)} />)}
             <link rel="icon" href="/images/favicon.ico" />
