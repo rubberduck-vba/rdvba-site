@@ -1,34 +1,34 @@
-Attribute VB_Name = "SwitchesTests"
+Attribute VB_Name = "DefaultSwitchesTests"
 '@Folder("SiteTests")
 '@TestModule
 Option Explicit
 
 Private Function SwitchOf(ByVal key As String) As Site.SwitchResponse
     Dim found As Variant
-    For Each found In Site.Switches.All
+    For Each found In Site.DefaultSwitches.Create.All
         If found.key = key Then Set SwitchOf = found
     Next
 End Function
 
-'@TestMethod("Switches")
+'@TestMethod("DefaultSwitches")
 Public Sub Downloads_AreOnByDefault()
     Assert.IsTrue SwitchOf("downloads").value
 End Sub
 
-'@TestMethod("Switches")
+'@TestMethod("DefaultSwitches")
 Public Sub Signups_AreOffByDefault()
     Assert.IsFalse SwitchOf("signups").value
 End Sub
 
-'@TestMethod("Switches")
+'@TestMethod("DefaultSwitches")
 Public Sub GitHub_IsOffByDefault()
     Assert.IsFalse SwitchOf("github").value
 End Sub
 
-'@TestMethod("Switches")
+'@TestMethod("DefaultSwitches")
 Public Sub EachSwitch_HasItsTextsInBothLanguages()
     Dim found As Variant
-    For Each found In Site.Switches.All
+    For Each found In Site.DefaultSwitches.Create.All
         Assert.AreNotEqual "", found.titleEN
         Assert.AreNotEqual "", found.titleFR
         Assert.AreNotEqual "", found.userDescriptionEN

@@ -23,7 +23,7 @@ Le backend répond à cinq routes. Aucune ne demande un utilisateur ou une base 
 |Route|Réponse|
 |---|---|
 |`GET /api/health`|`"up"`|
-|`GET /api/about`|La version du site, et celle de la plateforme RDCore qui l'exécute : `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
+|`GET /api/about`|La version du site, et celle de la plateforme RDCore qui l'exécute : `{"site":"0.1.0","platform":"0.6.0-alpha"}`|
 |`GET /api/content/{page}/{lang}`|Le texte d'une page, en HTML, en `en` ou en `fr` : `{"content":"…"}`. Une page ou une langue que le site n'a pas donne un 404. La seule page pour l'instant est une page provisoire.|
 |`GET /api/admin/sitemessage`|Le message que toutes les pages montrent entre deux dates, dans les deux langues, et s'il s'affiche en ce moment.|
 |`GET /api/admin/sitestatus`|Les interrupteurs du site, avec les textes que les pages montrent pour chacun.|
@@ -40,6 +40,27 @@ Public Function Health() As String
     Health = "up"
 End Function
 ```
+
+[`Program.Run`](backend/site/Program.bas) dit de quoi le backend est fait. L'hôte l'exécute une fois, à son démarrage. La procédure vérifie d'abord les paramètres, et l'hôte ne démarre pas si l'un d'eux est mauvais :
+
+```vb
+Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
+    SiteOptions.Create builder.Configuration
+
+    AddServices builder.Services
+End Sub
+
+Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
+    services.AddScoped IClock, SystemClock
+    services.AddScoped ISiteOptions, SiteOptions
+    services.AddScoped IContentStore, ContentFolder
+    services.AddScoped IPages, PublishedPages
+    services.AddScoped IMessages, SiteMessages
+    services.AddScoped ISwitches, DefaultSwitches
+End Sub
+```
+
+Chaque service est une interface et la classe qui la fournit. La fonction `Create` de la classe fait ce qu'un constructeur fait dans ASP.NET Core : ses paramètres nomment les services dont elle a besoin, et RDWeb les lui donne. Un contrôleur qui a besoin de services a aussi sa fonction `Create`. Pour une requête à `sitemessage`, RDWeb crée les interrupteurs, les paramètres du site, le dossier du contenu, l'horloge et le service du message, puis [`SiteController`](backend/site/SiteController.cls). Les tests appellent les mêmes fonctions `Create`, et leur donnent des doublures, comme [`FakeClock`](backend/tests/FakeClock.cls), à la place de l'horloge et des fichiers.
 
 |Dossier|Contenu|
 |---|---|

@@ -5,8 +5,8 @@ Publishes the content, starts the RDWeb host with the composed backend on a free
 .DESCRIPTION
 The tests of this folder run the controllers' code; this check runs what serves it. It asks GET /api/health and GET /api/about over HTTP, and compares the
 versions /api/about gives with the ones the site declares (backend/site/Versions.bas) and with the RDCore runtime the host has loaded.
-Test-Content.ps1 then asks the other routes. The host is started as deploy/README.md says: with SITE_RELEASE, the folder the content is published to, a
-temporary one here, in UTC, and with the one name it answers to.
+Test-Content.ps1 then asks the other routes, and a host with a wrong SITE_RELEASE must not start. The host is started as deploy/README.md says: with
+SITE_RELEASE, the folder the content is published to, a temporary one here, in UTC, and with the one name it answers to.
 
 .PARAMETER PlatformRoot
 The folder of the platform, with the RDCore.Web extension in it: the one tools/Get-Platform.ps1 wrote.
@@ -38,11 +38,20 @@ function Assert-Equal([string] $What, $Expected, $Actual)
 $release = Join-Path ([IO.Path]::GetTempPath()) "rdvba-site-$([Guid]::NewGuid().ToString('N'))"
 & (Join-Path $PSScriptRoot '../../tools/Publish-Content.ps1') -Destination $release
 
-# port 0: the system picks a free one, and the host writes the address it listens on.
+# the host, with a value of SITE_RELEASE. Port 0: the system picks a free one, and the host writes the address it listens on.
+function Start-SiteHost([string] $Setting, $Log, $Errors)
+{
+    Start-Process -FilePath $executable -PassThru -RedirectStandardOutput $Log -RedirectStandardError $Errors `
+        -WorkingDirectory $release -Environment @{ TZ = 'UTC'; AllowedHosts = '127.0.0.1'; SITE_RELEASE = $Setting } `
+        -ArgumentList '--RDWeb:Composition', "`"$program`"", '--urls', 'http://127.0.0.1:0'
+}
+
 $log = New-TemporaryFile
 $errors = New-TemporaryFile
-$server = Start-Process -FilePath $executable -PassThru -RedirectStandardOutput $log -RedirectStandardError $errors `
-    -WorkingDirectory $release -Environment @{ TZ = 'UTC'; AllowedHosts = '127.0.0.1'; SITE_RELEASE = $release } -ArgumentList '--RDWeb:Composition', "`"$program`"", '--urls', 'http://127.0.0.1:0'
+$refusedLog = New-TemporaryFile
+$refusedErrors = New-TemporaryFile
+$refused = $null
+$server = Start-SiteHost $release $log $errors
 try
 {
     $address = $null
@@ -72,15 +81,30 @@ try
     Assert-Equal 'GET /api/health, by another host name' 400 $other.StatusCode
 
     & (Join-Path $PSScriptRoot 'Test-Content.ps1') -Address $address -Release $release
+
+    # a wrong setting stops the host when it starts, before it listens. What it writes names the setting, and doesn't repeat its value.
+    $refused = Start-SiteHost 'wrong-value/release' $refusedLog $refusedErrors
+    if (-not $refused.WaitForExit(60000)) { throw 'The host still runs, 60 seconds after it was started with a wrong SITE_RELEASE.' }
+    $refused.WaitForExit()
+    $written = (Get-Content -LiteralPath $refusedLog, $refusedErrors -Raw) -join "`n"
+    if ($written -match 'Now listening on') { throw 'The host listened, with a wrong SITE_RELEASE.' }
+    if ($written -notmatch 'SITE_RELEASE') { throw 'The host ended with a wrong SITE_RELEASE, and does not name the setting.' }
+    if ($written -match 'wrong-value') { throw 'What the host wrote has the value of SITE_RELEASE.' }
+    Write-Host 'The host does not start with a wrong SITE_RELEASE.'
 }
 catch
 {
-    Get-Content -LiteralPath $log, $errors | Write-Host
+    Get-Content -LiteralPath $log, $errors, $refusedLog, $refusedErrors | Write-Host
     throw
 }
 finally
 {
-    if (-not $server.HasExited) { $server.Kill($true); $server.WaitForExit() }
-    Remove-Item -LiteralPath $log, $errors
-    Remove-Item -LiteralPath $release -Recurse -Force
+    foreach ($process in $server, $refused)
+    {
+        if ($process -and -not $process.HasExited) { $process.Kill($true); $process.WaitForExit() }
+    }
+    # on Windows, a process the host started can hold its log a moment longer than the host: a file left in the temporary folder is not a failure, and must
+    # not hide one.
+    Remove-Item -LiteralPath $log, $errors, $refusedLog, $refusedErrors -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $release -Recurse -Force -ErrorAction SilentlyContinue
 }

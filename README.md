@@ -23,7 +23,7 @@ The backend answers five routes. None needs a user or a database.
 |Route|Answer|
 |---|---|
 |`GET /api/health`|`"up"`|
-|`GET /api/about`|The site's version, and the version of the RDCore platform that runs it: `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
+|`GET /api/about`|The site's version, and the version of the RDCore platform that runs it: `{"site":"0.1.0","platform":"0.6.0-alpha"}`|
 |`GET /api/content/{page}/{lang}`|The text of a page, as HTML, in `en` or `fr`: `{"content":"…"}`. A page or a language the site doesn't have is a 404. The one page there is now is a placeholder.|
 |`GET /api/admin/sitemessage`|The message that every page shows between two dates, in both languages, and whether it shows now.|
 |`GET /api/admin/sitestatus`|The site's switches, with the texts the pages show for each.|
@@ -40,6 +40,27 @@ Public Function Health() As String
     Health = "up"
 End Function
 ```
+
+[`Program.Run`](backend/site/Program.bas) says what the backend is made of. The host runs it once, when it starts. It checks the settings first, and with a wrong one the host doesn't start:
+
+```vb
+Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
+    SiteOptions.Create builder.Configuration
+
+    AddServices builder.Services
+End Sub
+
+Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
+    services.AddScoped IClock, SystemClock
+    services.AddScoped ISiteOptions, SiteOptions
+    services.AddScoped IContentStore, ContentFolder
+    services.AddScoped IPages, PublishedPages
+    services.AddScoped IMessages, SiteMessages
+    services.AddScoped ISwitches, DefaultSwitches
+End Sub
+```
+
+Each service is an interface and the class that provides it. The class's `Create` function does what a constructor does in ASP.NET Core: its parameters name the services it needs, and RDWeb gives them. A controller that needs services has a `Create` too. For a request to `sitemessage`, RDWeb makes the switches, the settings, the content folder, the clock and the message's service, then [`SiteController`](backend/site/SiteController.cls). The tests call the same `Create` functions, and give them fakes, such as [`FakeClock`](backend/tests/FakeClock.cls), in place of the clock and the files.
 
 |Folder|What it holds|
 |---|---|

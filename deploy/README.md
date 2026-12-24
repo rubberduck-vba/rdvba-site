@@ -92,7 +92,7 @@ On a server, [`rdvba-site.service`](server/rdvba-site.service) gives `ASPNETCORE
 |`RDWeb__Composition`|The program: the `.rdcomposition` file that `rdc compose` writes, with its `Symbols` folder beside it when it has one.|
 |`RDWeb__Pool__MaxMachines`|The requests that run at the same time, at most. The number of processors by default.|
 |`RDWeb__ForwardedHeaders__KnownProxies`|The addresses of the proxies the host believes, besides its own machine.|
-|`SITE_RELEASE`|Required. The full path of the release's folder, where [`Publish-Content.ps1`](../tools/Publish-Content.ps1) writes the pages' texts and the site's message, in `content`. The program reads them there at each request. Without this setting, or with a path that isn't full, each of those requests is a 500 that names the setting.|
+|`SITE_RELEASE`|Required. The full path of the release's folder, where [`Publish-Content.ps1`](../tools/Publish-Content.ps1) writes the pages' texts and the site's message, in `content`. The program reads them there at each request. Without this setting, or with a path that isn't full, the host doesn't start, and its error names the setting.|
 |`TZ`|The time zone of the host's process, on Linux. Give it `UTC`: the dates of the site's message are in UTC, and RD-VBA's `Now` is the local time.|
 
 The [hosting reference](https://rubberduck-vba.github.io/RDCore.Web/specs/rdweb.7.0.hosting.html) of RDCore.Web describes every setting.

@@ -35,10 +35,10 @@ function Invoke-Checked([string] $Program)
     if ($LASTEXITCODE -ne 0) { throw "$Program $args ended with exit code $LASTEXITCODE." }
 }
 
-# the platform: its release archive, downloaded once, and checked each time.
+# the platform: its release archive, downloaded once, and checked each time. A release's archive names no version, so the file kept here does.
 $rid = $IsWindows ? 'win-x64' : 'linux-x64'
-$archive = "rdcore-$($versions.PlatformVersion)-$rid$($IsWindows ? '.zip' : '.tar.gz')"
-$file = Join-Path $folder $archive
+$archive = "rdcore-$rid$($IsWindows ? '.zip' : '.tar.gz')"
+$file = Join-Path $folder "$($versions.PlatformVersion)-$archive"
 if (-not (Test-Path -LiteralPath $file))
 {
     Invoke-WebRequest "https://github.com/rubberduck-vba/RDCore/releases/download/v$($versions.PlatformVersion)/$archive" -OutFile $file
