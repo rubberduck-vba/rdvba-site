@@ -16,17 +16,17 @@ Ce projet démontre la plateforme RDCore en production, où elle sert un API ASP
 
 ## Ce qui fonctionne
 
-L'interface, en React et TypeScript, écrit chaque page dans un fichier HTML, en français et en anglais. L'accueil, À propos, la FAQ, la feuille de route et Nous joindre ont leurs textes; la confidentialité et les conditions sont des pages provisoires. Les téléchargements et les actualités demandent au backend ce qu'ils affichent. Quand il n'y a pas de réponse, chacune de ces deux pages dit où chercher ailleurs. Le message du site ne s'affiche pas encore : la page a besoin du type du message, que la réponse du backend ne donne pas.
+L'interface, en React et TypeScript, écrit chaque page dans un fichier HTML, en français et en anglais. L'accueil, À propos, la FAQ, la feuille de route et Nous joindre ont leurs textes; la confidentialité et les conditions sont des pages provisoires. Les téléchargements et les actualités demandent au backend ce qu'ils affichent. Quand il n'y a pas de réponse, chacune de ces deux pages dit où chercher ailleurs.
 
-Le backend répond à huit routes. Aucune ne demande un utilisateur, et seuls les téléchargements et les articles du blogue demandent la base de données.
+Le backend répond à huit routes. Aucune ne demande un utilisateur. La santé, À propos et les textes des pages ne demandent pas de base de données, et les autres routes la lisent.
 
 |Route|Réponse|
 |---|---|
 |`GET /api/health`|`"up"`|
 |`GET /api/about`|La version du site, et celle de la plateforme RDCore qui l'exécute : `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
 |`GET /api/content/{page}/{lang}`|Le texte d'une page, en HTML, en `en` ou en `fr` : `{"content":"…"}`. Une page ou une langue que le site n'a pas donne un 404. La seule page pour l'instant est une page provisoire.|
-|`GET /api/admin/sitemessage`|Le message que toutes les pages montrent entre deux dates, dans les deux langues, et s'il s'affiche en ce moment.|
-|`GET /api/admin/sitestatus`|Les interrupteurs du site, avec les textes que les pages montrent pour chacun.|
+|`GET /api/admin/sitemessage`|Le message qui s'affiche en ce moment, tiré de la [base de données](database/README.md#the-message-and-the-switches) : `{"key":…,"messageEN":…,"messageFR":…,"kind":…}`. Un 204 quand aucun ne s'affiche.|
+|`GET /api/admin/sitestatus`|Les interrupteurs du site, tirés de la [base de données](database/README.md#the-message-and-the-switches), avec les textes que les pages montrent pour chacun.|
 |`GET /api/downloads/categories`|Les catégories de fichiers, chacune avec ses versions publiées, tirées de la [base de données](database/README.md). Un 404 quand l'interrupteur des téléchargements est désactivé.|
 |`GET /api/downloads/item/{file}`|Envoie le visiteur à la plus récente version publiée d'un fichier. Un fichier que le site n'offre pas donne un 404.|
 |`GET /api/blog/latest`|Les dix plus récents articles du blogue, du plus récent au plus ancien, chacun avec son titre, son adresse et son moment, tirés de la [base de données](database/README.md) : `{"items":[…]}`. Sans article, la liste est vide.|
@@ -55,19 +55,18 @@ Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
 End Sub
 
 Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
-    services.AddScoped IClock, SystemClock
     services.AddScoped ISiteOptions, SiteOptions
     services.AddScoped IContentStore, ContentFolder
     services.AddScoped IPages, PublishedPages
-    services.AddScoped IMessages, SiteMessages
-    services.AddScoped ISwitches, DefaultSwitches
+    services.AddScoped IMessages, SqlMessages
+    services.AddScoped ISwitches, SqlSwitches
     services.AddScoped IPublicDatabase, PublicDatabase
     services.AddScoped IDownloads, SqlDownloads
     services.AddScoped IPosts, SqlPosts
 End Sub
 ```
 
-Chaque service est une interface et la classe qui la fournit. La fonction `Create` de la classe fait ce qu'un constructeur fait dans ASP.NET Core : ses paramètres nomment les services dont elle a besoin, et RDWeb les lui donne. Un contrôleur qui a besoin de services a aussi sa fonction `Create`. Pour une requête à `sitemessage`, RDWeb crée les interrupteurs, les paramètres du site, le dossier du contenu, l'horloge et le service du message, puis [`SiteController`](backend/site/SiteController.cls). Les tests appellent les mêmes fonctions `Create`, et leur donnent des doublures, comme [`FakeClock`](backend/tests/FakeClock.cls), à la place de l'horloge et des fichiers.
+Chaque service est une interface et la classe qui la fournit. La fonction `Create` de la classe fait ce qu'un constructeur fait dans ASP.NET Core : ses paramètres nomment les services dont elle a besoin, et RDWeb les lui donne. Un contrôleur qui a besoin de services a aussi sa fonction `Create`. Pour une requête à `sitemessage`, RDWeb crée la base de données, le service des interrupteurs et celui du message, puis [`SiteController`](backend/site/SiteController.cls). Les tests appellent les mêmes fonctions `Create`, et leur donnent des doublures, comme [`FakeMessages`](backend/tests/FakeMessages.cls), à la place de la base de données et des fichiers.
 
 |Dossier|Contenu|
 |---|---|

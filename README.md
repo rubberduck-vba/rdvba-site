@@ -16,17 +16,17 @@ This project demonstrates the RDCore platform running in production; it serves a
 
 ## What works
 
-The front end, in React and TypeScript, writes each page to an HTML file in French and in English. Home, about, FAQ, roadmap and contact have their texts; privacy and terms are placeholders. Downloads and news ask the backend for what they show. When there is no answer, each of these two pages says where else to look. The site's message doesn't show yet: the page needs the message's kind, which the backend's answer doesn't have.
+The front end, in React and TypeScript, writes each page to an HTML file in French and in English. Home, about, FAQ, roadmap and contact have their texts; privacy and terms are placeholders. Downloads and news ask the backend for what they show. When there is no answer, each of these two pages says where else to look.
 
-The backend answers eight routes. None needs a user, and only the downloads and the blog's posts need the database.
+The backend answers eight routes. None needs a user. Health, about and the pages' texts need no database, and the other routes read it.
 
 |Route|Answer|
 |---|---|
 |`GET /api/health`|`"up"`|
 |`GET /api/about`|The site's version, and the version of the RDCore platform that runs it: `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
 |`GET /api/content/{page}/{lang}`|The text of a page, as HTML, in `en` or `fr`: `{"content":"…"}`. A page or a language the site doesn't have is a 404. The one page there is now is a placeholder.|
-|`GET /api/admin/sitemessage`|The message that every page shows between two dates, in both languages, and whether it shows now.|
-|`GET /api/admin/sitestatus`|The site's switches, with the texts the pages show for each.|
+|`GET /api/admin/sitemessage`|The message that shows at this moment, from the [database](database/README.md#the-message-and-the-switches): `{"key":…,"messageEN":…,"messageFR":…,"kind":…}`. A 204 when none shows.|
+|`GET /api/admin/sitestatus`|The site's switches, from the [database](database/README.md#the-message-and-the-switches), with the texts the pages show for each.|
 |`GET /api/downloads/categories`|The categories of files, each with its published versions, from the [database](database/README.md). A 404 while the downloads' switch is off.|
 |`GET /api/downloads/item/{file}`|Sends the visitor to the newest published version of a file. A file the site doesn't offer is a 404.|
 |`GET /api/blog/latest`|The ten newest posts of the blog, newest first, each with its title, address and time, from the [database](database/README.md): `{"items":[…]}`. With no post, the list is empty.|
@@ -55,19 +55,18 @@ Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
 End Sub
 
 Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
-    services.AddScoped IClock, SystemClock
     services.AddScoped ISiteOptions, SiteOptions
     services.AddScoped IContentStore, ContentFolder
     services.AddScoped IPages, PublishedPages
-    services.AddScoped IMessages, SiteMessages
-    services.AddScoped ISwitches, DefaultSwitches
+    services.AddScoped IMessages, SqlMessages
+    services.AddScoped ISwitches, SqlSwitches
     services.AddScoped IPublicDatabase, PublicDatabase
     services.AddScoped IDownloads, SqlDownloads
     services.AddScoped IPosts, SqlPosts
 End Sub
 ```
 
-Each service is an interface and the class that provides it. The class's `Create` function does what a constructor does in ASP.NET Core: its parameters name the services it needs, and RDWeb gives them. A controller that needs services has a `Create` too. For a request to `sitemessage`, RDWeb makes the switches, the settings, the content folder, the clock and the message's service, then [`SiteController`](backend/site/SiteController.cls). The tests call the same `Create` functions, and give them fakes, such as [`FakeClock`](backend/tests/FakeClock.cls), in place of the clock and the files.
+Each service is an interface and the class that provides it. The class's `Create` function does what a constructor does in ASP.NET Core: its parameters name the services it needs, and RDWeb gives them. A controller that needs services has a `Create` too. For a request to `sitemessage`, RDWeb makes the database, the switches' service and the message's service, then [`SiteController`](backend/site/SiteController.cls). The tests call the same `Create` functions, and give them fakes, such as [`FakeMessages`](backend/tests/FakeMessages.cls), in place of the database and the files.
 
 |Folder|What it holds|
 |---|---|
