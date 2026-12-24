@@ -23,7 +23,7 @@ Le backend répond à huit routes. Aucune ne demande un utilisateur. La santé, 
 |Route|Réponse|
 |---|---|
 |`GET /api/health`|`"up"`|
-|`GET /api/about`|La version du site, et celle de la plateforme RDCore qui l'exécute : `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
+|`GET /api/about`|La version du site, et celle de la plateforme RDCore qui l'exécute : `{"site":"0.1.0","platform":"0.6.0-alpha"}`|
 |`GET /api/content/{page}/{lang}`|Le texte d'une page, en HTML, en `en` ou en `fr` : `{"content":"…"}`. Une page ou une langue que le site n'a pas donne un 404. La seule page pour l'instant est une page provisoire.|
 |`GET /api/admin/sitemessage`|Le message qui s'affiche en ce moment, tiré de la [base de données](database/README.md#the-message-and-the-switches) : `{"key":…,"messageEN":…,"messageFR":…,"kind":…}`. Un 204 quand aucun ne s'affiche.|
 |`GET /api/admin/sitestatus`|Les interrupteurs du site, tirés de la [base de données](database/README.md#the-message-and-the-switches) : l'état de chacun, et ses textes dans les deux langues.|
