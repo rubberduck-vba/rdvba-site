@@ -164,6 +164,9 @@ jobs:
           sed 's/SITE_NAME/site.example/' deploy/server/Caddyfile >"$RUNNER_TEMP/Caddyfile"
           docker run --rm --volume "$RUNNER_TEMP/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile
 
+      - name: Ask Caddy what it answers by itself
+        run: ./deploy/tests/test-caddy.sh "$CADDY_IMAGE"
+
       - name: Deploy invented releases to a server in a container
         run: docker run --rm --volume "$PWD:/repository:ro" "$UBUNTU_IMAGE" bash /repository/deploy/tests/test-server.sh
 

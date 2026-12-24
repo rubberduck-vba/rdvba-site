@@ -1,5 +1,14 @@
-# SITE_NAME is replaced on the server, and never here. Caddy gets the certificate, and sends http to https.
+# SITE_NAME is replaced on the server, and never here. Caddy gets the certificates, and sends http to https.
 SITE_NAME {
 	encode zstd gzip
+	# every public route is a GET.
+	request_body {
+		max_size 64KB
+	}
 	reverse_proxy 127.0.0.1:5000
+}
+
+# The www name, in production. Remove this block on a server that has no such name, such as staging.
+www.SITE_NAME {
+	redir https://SITE_NAME{uri} permanent
 }
