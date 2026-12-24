@@ -1,3 +1,5 @@
+import { store } from './storage.ts';
+
 export type Theme = 'light' | 'dark';
 
 export const defaultTheme: Theme = 'light';
@@ -13,9 +15,5 @@ export function toggleTheme() {
     const root = document.documentElement;
     const theme: Theme = root.dataset.bsTheme === 'dark' ? 'light' : 'dark';
     root.dataset.bsTheme = theme;
-    try {
-        localStorage.setItem('theme', theme);
-    } catch {
-        // Storage is refused: the theme lasts as long as the page.
-    }
+    store('theme', theme);
 }

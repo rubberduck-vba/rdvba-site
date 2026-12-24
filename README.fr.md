@@ -16,7 +16,7 @@ Ce projet démontre la plateforme RDCore en production, où elle sert un API ASP
 
 ## Ce qui fonctionne
 
-L'interface, en React et TypeScript, écrit chaque page dans un fichier HTML, en français et en anglais. L'accueil, À propos, la FAQ, la feuille de route et Nous joindre ont leurs textes; les actualités, les téléchargements, le compte, la boutique, la confidentialité et les conditions sont des pages provisoires. Elle n'appelle pas encore le backend.
+L'interface, en React et TypeScript, écrit chaque page dans un fichier HTML, en français et en anglais. L'accueil, À propos, la FAQ, la feuille de route et Nous joindre ont leurs textes; la confidentialité et les conditions sont des pages provisoires. Les téléchargements et les actualités demandent au backend ce qu'ils affichent : tant qu'il n'a pas leurs routes, les pages disent où chercher ailleurs. Le message du site ne s'affiche pas encore : la page a besoin du type du message, que la réponse du backend ne donne pas.
 
 Le backend répond à cinq routes. Aucune ne demande un utilisateur ou une base de données.
 
@@ -67,8 +67,8 @@ Chaque service est une interface et la classe qui la fournit. La fonction `Creat
 |`frontend`|Les pages du site. Voir son [README](frontend/README.md), en anglais.|
 |`backend/site`|Le backend, un projet RD-VBA.|
 |`backend/tests`|Ses tests, un projet RD-VBA aussi, et la vérification de l'hôte en marche.|
-|`content`, `database`, `deploy`|Les textes des pages, les changements de la base de données et les paramètres de l'hôte. Chacun a un README avec ses règles, en anglais.|
-|`tools`|Les scripts qui obtiennent la plateforme, publient les textes des pages et vérifient le backend.|
+|`content`, `database`, `deploy`|Les textes des pages, les changements de la base de données et le déploiement. Chacun a un README avec ses règles, en anglais.|
+|`tools`|Les scripts qui obtiennent la plateforme, publient les textes des pages, vérifient le backend et font une version à déployer.|
 
 ## Compiler à partir des sources
 

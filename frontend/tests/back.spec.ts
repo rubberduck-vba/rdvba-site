@@ -7,7 +7,7 @@ test.use({ launchOptions: { ignoreDefaultArgs: ['--disable-back-forward-cache'],
 
 test('a page restored by the Back button has the theme chosen since', async ({ page }) => {
     const theme = page.locator('html');
-    await page.goto('/about');
+    await page.goto('/about', { waitUntil: 'networkidle' });
     await expect(theme).toHaveAttribute('data-bs-theme', 'light');
     await page.evaluate(() => Object.assign(window, { restored: true }));
     await page.locator('header').getByRole('link', { name: pageNamed('news').title.en }).click();

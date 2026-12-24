@@ -2,17 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileOf, languages, pages } from '../pages.ts';
 
-// The addresses the site has published, and their language. Links to them are out there: none may go.
+// The addresses the site has published, and their language. Links to them are out there: none may go. The account's page,
+// /profil and /profile, is not here: there are no accounts, so it is a 404.
 const published = {
     fr: [
         '/', '/accueil', '/a-propos', '/telechargements', '/telechargements/rdcore', '/telechargements/rubberduck-v2-x',
         '/telechargements/rubberduck-style guide', '/telechargements/archives', '/actualites', '/confidentialite',
-        '/politique-confidentialite', '/conditions', '/feuille-de-route', '/foire-aux-questions', '/nous-joindre', '/profil', '/marche',
+        '/politique-confidentialite', '/conditions', '/feuille-de-route', '/foire-aux-questions', '/nous-joindre', '/marche',
     ],
     en: [
         '/home', '/about', '/downloads', '/downloads/rdcore', '/downloads/rubberduck-v2-x', '/downloads/rubberduck-style guide',
         '/downloads/archives', '/news', '/privacy', '/privacy-policy', '/tos', '/roadmap', '/faq', '/contact', '/contact-us',
-        '/profile', '/marketplace',
+        '/marketplace',
     ],
 };
 

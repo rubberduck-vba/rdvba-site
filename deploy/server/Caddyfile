@@ -1,0 +1,5 @@
+# SITE_NAME is replaced on the server, and never here. Caddy gets the certificate, and sends http to https.
+SITE_NAME {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:5000
+}

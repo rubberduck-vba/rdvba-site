@@ -148,6 +148,11 @@ summary:focus-visible,
     display: block;
 }
 
+/* Room for a list that the backend gives, so that the foot of the page moves less when it comes. */
+.loaded-list {
+    min-height: 12rem;
+}
+
 .side-strip {
     flex: 1;
     background: var(--bs-secondary-bg-subtle);

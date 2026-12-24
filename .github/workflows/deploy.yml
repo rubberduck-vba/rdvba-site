@@ -1,0 +1,163 @@
+# Deploys the release that a green run of Build and Test made on main: to staging by itself, then to production when someone starts it. It builds nothing, and
+# it never runs for a pull request. deploy/README.md says how it works and names the secrets, which are in the two environments.
+name: Deploy
+
+on:
+  # it runs main's own copy of this file, whatever the run it follows was about.
+  workflow_run:
+    workflows: [Build and Test]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      # not the release's name: GitHub hides a secret's digits wherever they are, such as the port's in a name.
+      run:
+        description: The run of Deploy that put the release on staging, by the number in its page's address
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  staging:
+    name: Staging
+    # a fork's branch can be named main too, so the run must be a push, to this repository.
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: staging
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read # the release is in another run
+      id-token: write # the proof is signed with this job's identity
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for the server's secrets
+        id: secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: ./deploy/check-secrets.sh staging
+
+      - name: Get the release
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Prove where it comes from
+        id: proof
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/release/release.tar.gz
+
+      - name: Deploy
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          PROOF: ${{ steps.proof.outputs.bundle-path }}
+        run: ./deploy/send-release.sh "$RUNNER_TEMP/release/release.tar.gz" "$PROOF"
+
+      # production takes it from here, so it is kept only once staging runs it.
+      - name: Keep what staging runs
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          PROOF: ${{ steps.proof.outputs.bundle-path }}
+        run: |
+          cp "$PROOF" "$RUNNER_TEMP/release/proof.jsonl"
+          echo 'To put it in production, start Deploy by hand with the number of this run, which is in the address of this page.' >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Offer it to production
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deployed
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 90
+
+  production:
+    name: Production
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # its required reviewer approves before the job starts, and so before it is given a secret.
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read # the release is in staging's run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for the server's secrets
+        id: secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: ./deploy/check-secrets.sh production
+
+      # a release that failed on staging isn't there, and this says so before anything is downloaded.
+      - name: Look at the run that put it on staging
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          [[ $RUN =~ ^[1-9][0-9]{0,17}$ ]] || { echo '::error title=Not deployed::That is not the number of a run.'; exit 1; }
+          found=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '"\(.path) \(.event) \(.head_branch) \(.conclusion)"')
+          if [[ $found != .github/workflows/deploy.yml*' workflow_run main success' ]]; then
+              echo '::error title=Not deployed::That is not a run of Deploy that put a release on staging.'
+              exit 1
+          fi
+
+      - name: Get the release and its proof
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: deployed
+          path: ${{ runner.temp }}/release
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+
+      - name: Refuse a draft
+        if: steps.secrets.outputs.ready == 'true'
+        run: ./deploy/check-drafts.sh "$RUNNER_TEMP/release/release.tar.gz"
+
+      - name: Deploy
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: ./deploy/send-release.sh "$RUNNER_TEMP/release/release.tar.gz" "$RUNNER_TEMP/release/proof.jsonl"

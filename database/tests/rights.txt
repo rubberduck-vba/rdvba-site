@@ -3,10 +3,14 @@
 # A right on some columns has one line per column: "rdvba_site UPDATE column site.news.title".
 rdvba_open CONNECT database rdvba
 rdvba_open USAGE schema pub
+rdvba_open SELECT pub.download
+rdvba_open SELECT pub.download_category
 
 rdvba_site CONNECT database rdvba
 rdvba_site USAGE schema pub
 rdvba_site USAGE schema site
+rdvba_site SELECT pub.download
+rdvba_site SELECT pub.download_category
 
 rdvba_blog CONNECT database rdvba
 rdvba_blog USAGE schema site

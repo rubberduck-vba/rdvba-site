@@ -1,6 +1,80 @@
 # Deployment
 
+A merge to `main` whose checks are green reaches the staging server by itself. Production takes the same archive when someone starts it and its reviewer approves.
+
+|Path|What it is|
+|---|---|
+|[`deploy.yml`](../.github/workflows/deploy.yml)|The workflow that deploys.|
+|`check-secrets.sh`, `check-drafts.sh`, `send-release.sh`|Its steps: is there a server, does the release have a draft, and sending it.|
+|`server/`|What a server needs once: `install.sh` installs the service, the two scripts, and what the deployment's key can do.|
+|`site.env.example`|The settings of the host, by name.|
+|`tests/`|The tests that continuous integration runs, in a container and on a machine that are thrown away.|
+
+## From a merge to the site
+
+1. **Build and Test** checks everything, then [`Publish-Release.ps1`](../tools/Publish-Release.ps1) puts the host, the composed backend, the pages' texts, the database's changes and the front end in one archive. Its name is the run, the attempt and the commit: `51496946255-1-c24fea8f0a1b`.
+2. **Deploy** follows a green run on `main`. It signs a [proof](https://docs.github.com/en/actions/concepts/security/artifact-attestations) that the archive comes from there, and sends both to staging.
+3. **For production,** start Deploy by hand on `main` with the number of the run that put the release on staging, which is in the address of that run's page. It builds nothing, and takes only a release that staging runs or ran, for 90 days. It refuses one that has a page marked as a draft: approve the text, remove the mark, and let that reach staging first.
+
+The server then, in this order:
+
+1. refuses a release older than the one it runs, an archive with another checksum, and one with no proof;
+2. unpacks it in a folder of its own, in `/srv/rdvba/releases`;
+3. makes an encrypted backup of the database, unless it is marked as staging;
+4. applies the database's changes;
+5. checks that the site's user can only read what is public;
+6. points `/srv/rdvba/current` at the release, restarts the service, and asks `GET /api/health` on the machine itself;
+7. puts the previous release back when there is no answer, and the workflow fails.
+
+The last five releases stay. A failure before step 6 leaves the site as it was. The changes of the database stay even when a release is put back, since a change never breaks the version before it.
+
+**What the server's programs write stays there:** the workflow's log is public, and an error can name the server. Only the scripts' own sentences leave it. The rest of the last deployment is in `/var/lib/rdvba-deploy`: `errors.log`, of 1 MB at most, and `database.log` for the database's changes.
+
+**To go back to the previous release,** on the server: `sudo rdvba-release back`.
+
+## Secrets
+
+Each of the two environments of the repository, `staging` and `production`, has its own four. Without them nothing is deployed: the workflow says so, and doesn't fail.
+
+|Secret|What it is|
+|---|---|
+|`DEPLOY_HOST`|The server's name or address.|
+|`DEPLOY_PORT`|The port of its SSH.|
+|`DEPLOY_KEY`|The private key that signs in as `rdvba-deploy`. Its public half is on the server.|
+|`DEPLOY_KNOWN_HOSTS`|The line of the server's own key, as a `known_hosts` file has it, with the same name and port as above. A server with another key is refused.|
+
+Both environments accept the `main` branch only, and `production` has a required reviewer.
+
+**The key opens no command line.** Whoever has it can only ask for a deployment, and the server checks the proof itself, so it takes nothing but a release that this workflow signed on `main`. The proof doesn't say that production's reviewer approved: whoever has production's key can deploy there a release that was only sent to staging.
+
+**A secret of the site itself** goes the same way, on SSH's input, to `/etc/rdvba/secrets.env`, which only root can read. There is none yet. To add one, put its name in `names` in [`rdvba-release.sh`](server/rdvba-release.sh) and in `settings` in [`send-release.sh`](send-release.sh), and its value in the workflow's `Deploy` steps, from the environment's secret. Run `install.sh` on the servers again too: until then, they refuse the new name and the deployment fails. A value has letters, digits and `+/=_.~:@-` only.
+
+## Setting up a server
+
+The system users and the database come first: see [the database's README](../database/README.md#setting-up-a-server). `rdvba-deploy` needs a login shell, such as `/bin/bash`: sshd runs its command through it. The server needs the ASP.NET Core 11 runtime, Caddy, PostgreSQL's client, `age`, `curl` and the GitHub CLI, which checks the proof and needs no account.
+
+`install.sh` also expects these, and makes none of them:
+
+|What|Details|
+|---|---|
+|`/srv/rdvba/releases`|Owned by `rdvba-deploy`.|
+|`/etc/rdvba`|Owned by root.|
+|`/var/lib/rdvba-deploy`|Owned by `rdvba-deploy`.|
+|`/var/backups/rdvba`, in production|Owned by `rdvba-deploy`, mode 750.|
+|`/etc/rdvba/backup.pub`, in production|The `age` public key that backups are encrypted for. Its private half stays off the server.|
+|`AllowUsers` in sshd's settings|It names your own user already, so that adding `rdvba-deploy` doesn't lock you out.|
+
+1. Make a key for this server only: `ssh-keygen -t ed25519`, with no passphrase.
+2. Copy this folder and the key's `.pub` file to the server, and run `sudo bash deploy/server/install.sh staging <key.pub>`, or `production`. Running it again updates the files. A deployment never does, so run it after each change of `server/`.
+3. Give `AllowedHosts` its value in `/etc/rdvba/site.env`, and restart SSH.
+4. Replace `SITE_NAME` in [`server/Caddyfile`](server/Caddyfile), on the server only.
+5. In the repository's settings, limit the environment to the `main` branch, and give `production` its required reviewer. Only then add the four secrets.
+
+## Settings
+
 [`site.env.example`](site.env.example) names the settings of the host that serves the backend, with no values. A setting is an environment variable of the host's process. Leave out the ones you don't need: the host has a default for each, except the program it serves and `SITE_RELEASE`. Always give `AllowedHosts`: its default is any name.
+
+On a server, [`rdvba-site.service`](server/rdvba-site.service) gives `ASPNETCORE_URLS`, `RDWeb__Composition`, `SITE_RELEASE` and `TZ`, and `/etc/rdvba/site.env` the others. A name in that file wins over the service's, even with no value.
 
 |Setting|What it is|
 |---|---|
