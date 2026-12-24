@@ -213,6 +213,7 @@ first=$(printf '%04d' $((count + 1)))
 second=$(printf '%04d' $((count + 2)))
 third=$(printf '%04d' $((count + 3)))
 fourth=$(printf '%04d' $((count + 4)))
+fifth=$(printf '%04d' $((count + 5)))
 lines='SELECT count(*) FROM site.schema_change'
 
 echo 'CREATE TABLE site.test_first (id integer);' >"next/$first-first.sql"
@@ -259,6 +260,22 @@ cp -r next ending
 printf '%s\n' 'CREATE TABLE site.test_fourth (id integer);' 'COMMIT;' 'SELECT 1 / 0;' >"ending/$fourth-fourth.sql"
 refuses 'a change that ends its transaction is refused' "doesn't begin or end a transaction" "$work/ending"
 
+# END; is also how a function's body ends, so this one is noticed once it has run: what it did is there, and nothing after it
+cp -r next ended
+printf '%s\n' 'CREATE TABLE site.test_ended (id integer);' 'END;' >"ended/$fourth-ended.sql"
+echo 'CREATE TABLE site.test_after (id integer);' >"ended/$fifth-after.sql"
+if found=$(apply "$work/ended" 2>&1); then
+    failed 'a change that ended its transaction fails the script' "it was applied: $found"
+elif [[ $found == *"$fourth-ended.sql ended its own transaction"* ]]; then
+    passed 'a change that ended its transaction fails the script'
+else
+    failed 'a change that ended its transaction fails the script' "$found"
+fi
+allowed rdvba_owner 'what it did before its end stays, as the message says' 't' "SELECT to_regclass('site.test_ended') IS NOT NULL"
+allowed rdvba_owner 'the change after it is not applied' 't' "SELECT to_regclass('site.test_after') IS NULL"
+allowed rdvba_owner 'neither has a line' "$((count + 3))" "$lines"
+query rdvba_owner 'DROP TABLE IF EXISTS site.test_ended, site.test_after'
+
 snapshot >before.sql
 applies 'the previous release, with fewer changes, is accepted' "$work/database"
 same_as_before 'the previous release changes nothing' before.sql
@@ -279,6 +296,16 @@ apply "$work/next" >two.txt 2>&1 &
 two=$!
 if wait "$one" && wait "$two"; then passed 'two runs at once both succeed'; else failed 'two runs at once both succeed' "$(cat one.txt two.txt)"; fi
 allowed rdvba_owner 'and the change was applied once' "$((count + 4))" "$lines"
+
+cat >"next/$fifth-function.sql" <<'SQL'
+CREATE FUNCTION site.test_twice(given integer) RETURNS integer LANGUAGE plpgsql AS $$
+BEGIN
+    RETURN given * 2;
+END;
+$$;
+SQL
+applies 'a change with a PL/pgSQL function is applied' "$work/next"
+allowed rdvba_owner 'and the function runs' '42' 'SELECT site.test_twice(21)'
 
 # --- the end
 

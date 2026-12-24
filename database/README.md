@@ -21,6 +21,8 @@ The site's PostgreSQL database: its changes, as numbered SQL files, the script t
 
 `./database/apply-database.sh` takes a lock, checks every file, then applies the new ones. The table `site.schema_change` has a line for each: its number, name, SHA-256 and time. The first error undoes the change it is in and ends the script. The changes before it stay, and the next run continues from there.
 
+One mistake can't be undone: a change that ends its own transaction. The script refuses the usual ways before it runs anything. It can't refuse a line that is only `END;`, because a PL/pgSQL function has one too, so it compares the transaction's number before and after each file. When the number differs, the script stops with a message that names the file. The database can then hold all of that change or a part of it, with no line in `site.schema_change`, and no later change is applied. If a line after the `END;` fails first, the script stops at that error, and shows it instead. In both cases, remove what it left, correct the file, then run the script again.
+
 ## Users
 
 |User|Used by|Rights|
