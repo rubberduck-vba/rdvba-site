@@ -1,5 +1,5 @@
 // Serves dist/ the way the site's host does: an address without an extension finds its .html file, an unknown one gets
-// 404.html with the status 404, and every answer has the security policy. What is under /api is invented.
+// 404.html with the status 404, and every answer has the response headers of deploy/appsettings.json. What is under /api is invented.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
@@ -8,10 +8,9 @@ import { answers } from './answers.ts';
 
 const folder = join(import.meta.dirname, '../dist');
 const port = Number(process.env.PORT ?? 4173);
-const policy = [
-    "default-src 'none'", "script-src 'self'", "style-src 'self'", "img-src 'self' data:", "connect-src 'self'",
-    "form-action 'self'", "base-uri 'none'", "frame-ancestors 'none'",
-].join('; ');
+const settings = JSON.parse(await readFile(join(import.meta.dirname, '../../deploy/appsettings.json'), 'utf8')) as
+    { RDWeb: { ResponseHeaders: Record<string, string> } };
+const headers = Object.entries(settings.RDWeb.ResponseHeaders);
 const types: Record<string, string> = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
     '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.xml': 'application/xml', '.txt': 'text/plain',
@@ -27,8 +26,7 @@ async function find(address: string): Promise<{ name: string; body: Buffer } | u
 }
 
 createServer(async (request, response) => {
-    response.setHeader('Content-Security-Policy', policy);
-    response.setHeader('X-Content-Type-Options', 'nosniff');
+    for (const [name, value] of headers) response.setHeader(name, value);
     response.setHeader('Cache-Control', 'no-cache');
     let address: string;
     try {
