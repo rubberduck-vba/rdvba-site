@@ -53,7 +53,8 @@ ask() {
 }
 
 for _ in {1..30}; do
-    if [[ $(ask "$name" / || true) == '200 ' ]]; then break; fi
+    # each name has a certificate of its own.
+    if [[ $(ask "$name" / || true) == '200 ' && $(ask "www.$name" / || true) == '301 '* ]]; then break; fi
     sleep 1
 done
 same 'the site is passed on' '200 ' "$(ask "$name" /)"
