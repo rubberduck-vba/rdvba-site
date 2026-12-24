@@ -49,7 +49,7 @@ It prints `added` or `corrected`, then every version of that file: its date, whe
 
 ## The message and the switches
 
-The message that every page shows, and the switches, are rows. `scripts/message.sql` adds or corrects one message, and `scripts/switch.sql` changes one switch and its texts. Fill a copy outside the repository, then run it as above:
+The message that every page shows, and the switches, are rows. `scripts/message.sql` adds or corrects one message, and `scripts/switch.sql` changes one switch and its texts: a text left empty stays as it is. Fill a copy outside the repository, then run it as above:
 
 ```bash
 psql -X -U rdvba_owner -d rdvba -f - < message.sql

@@ -568,6 +568,12 @@ if found=$(diff changed.txt <(query rdvba_owner "$switches")); then passed 'and 
 fill on no
 found=$(run_script filled.sql) || true
 if [[ $found == *'invented-switch|f|Invented|Inventé|Off.|Fermé.'* ]]; then passed 'the script turns a switch off'; else failed 'the script turns a switch off' "$found"; fi
+
+for text in title_en title_fr off_en off_fr on_en on_fr; do fill "$text" ''; done
+fill on yes
+found=$(run_script filled.sql) || true
+if [[ $found == *'changed|invented-switch'* ]] && diff changed.txt <(query rdvba_owner "$switches") >/dev/null; then passed 'a text left empty stays as it is'
+else failed 'a text left empty stays as it is' "$found"; fi
 query rdvba_owner "DELETE FROM site.switch WHERE key = 'invented-switch'"
 
 # --- the log
