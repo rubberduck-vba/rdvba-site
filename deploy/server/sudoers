@@ -1,0 +1,2 @@
+# rdvba-deploy can run this one program as root. "" is sudo's way to say: with no argument.
+rdvba-deploy ALL=(root) NOPASSWD: /usr/local/sbin/rdvba-release ""

@@ -1,4 +1,5 @@
-# Checks the backend on a published RDCore platform, the front end's pages, and the database's changes on a new PostgreSQL server. It deploys nothing, and its jobs are given no secret.
+# Checks the backend on a published RDCore platform, the front end's pages, the database's changes on a new PostgreSQL server, and the scripts of a deployment.
+# It makes the release that deploy.yml deploys once this is green on main. It deploys nothing itself, and its jobs are given no secret.
 name: Build and Test
 
 on:
@@ -35,6 +36,7 @@ jobs:
 
   backend:
     name: Backend
+    needs: frontend
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -55,6 +57,29 @@ jobs:
 
       - name: Compile, test and serve the backend
         run: ./tools/Test-Backend.ps1
+
+      - name: Get the pages that were tested
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pages
+          path: frontend/dist
+
+      # it holds the host, the composed backend and the pages that were just tested.
+      - name: Make the release
+        env:
+          RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: ./tools/Publish-Release.ps1 -Name "$env:RUN-$((git rev-parse HEAD).Substring(0, 12))" -Destination "$env:RUNNER_TEMP/release.tar.gz"
+
+      - name: Keep the release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          # a run of deploy.yml can be started again as long as it is kept.
+          retention-days: ${{ github.ref == 'refs/heads/main' && 90 || 3 }}
 
   frontend:
     name: Front end
@@ -92,6 +117,69 @@ jobs:
 
       - name: Open each page in the browser
         run: npm run test:browser
+
+      - name: Keep the pages for the release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages
+          path: frontend/dist
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  deployment:
+    name: Deployment
+    needs: backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      UBUNTU_IMAGE: ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 # 24.04
+      CADDY_IMAGE: caddy@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7 # 2.11.9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the scripts
+        run: shellcheck deploy/*.sh deploy/server/*.sh deploy/tests/*.sh
+
+      # deploy.yml runs only once it is on main, so its mistakes are looked for here.
+      - name: Check the workflows
+        run: |
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
+          echo "${ACTIONLINT_SHA256}  ${archive}" | sha256sum --check
+          tar -xzf "$archive" actionlint
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/actionlint"
+
+      - name: Try the deployment with no secret, and with some
+        run: ./deploy/tests/test-workflow.sh
+
+      - name: Check Caddy's file
+        run: |
+          sed 's/SITE_NAME/site.example/' deploy/server/Caddyfile >"$RUNNER_TEMP/Caddyfile"
+          docker run --rm --volume "$RUNNER_TEMP/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile
+
+      - name: Deploy invented releases to a server in a container
+        run: docker run --rm --volume "$PWD:/repository:ro" "$UBUNTU_IMAGE" bash /repository/deploy/tests/test-server.sh
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Get the release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      - name: Run the release as the server's service
+        run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_TEMP ./deploy/tests/test-service.sh "$RUNNER_TEMP/release/release.tar.gz"
 
   # a job's services start before its steps, so the server's password is made in a job before it.
   database-password:

@@ -46,8 +46,8 @@ End Function
 |`frontend`|The pages of the site. See its [README](frontend/README.md).|
 |`backend/site`|The backend, an RD-VBA project.|
 |`backend/tests`|Its tests, an RD-VBA project too, and the check of the running host.|
-|`content`, `database`, `deploy`|The pages' texts, the database's changes and the host's settings. Each has a README with its rules.|
-|`tools`|The scripts that get the platform, publish the pages' texts and check the backend.|
+|`content`, `database`, `deploy`|The pages' texts, the database's changes and the deployment. Each has a README with its rules.|
+|`tools`|The scripts that get the platform, publish the pages' texts, check the backend and make a release.|
 
 ## Building from source
 

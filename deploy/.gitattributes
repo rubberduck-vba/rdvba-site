@@ -1,0 +1,2 @@
+# the server's files are Linux's, whatever system they are copied from.
+server/* text eol=lf
