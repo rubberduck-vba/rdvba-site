@@ -73,16 +73,16 @@ The system users and the database come first: see [the database's README](../dat
 
 ## Settings
 
-The settings that are the same on every server are in [`appsettings.json`](appsettings.json). The host reads that file in the folder it starts in, which on a server is the release's, so code and settings go forward and back together. It has:
+[`appsettings.json`](appsettings.json) holds settings of the host that are the same on every server. The host reads that file in the folder it starts in, which on a server is the release's, so code and settings go forward and back together. It has:
 
 - `RDWeb:Pool:RequestTimeout`: a request gets 10 seconds, from its arrival to its answer;
 - `RDWeb:StaticFiles`, `RDWeb:ResponseHeaders` and `RDWeb:Data`: the pages, the headers of the answers and the database. The front end's preview sends the same headers.
 
 An environment variable wins over the file, so a name in `/etc/rdvba/site.env`, such as `RDWeb__Pool__RequestTimeout`, replaces the file's value on that server.
 
-[`site.env.example`](site.env.example) names the settings of the host that serves the backend, with no values. A setting is an environment variable of the host's process. Leave out the ones you don't need: the host has a default for each, except the program it serves, `SITE_RELEASE` and the database. Always give `AllowedHosts`: its default is any name.
+[`site.env.example`](site.env.example) names, with no values, the environment variables of the host's process that a server may set. Leave out the ones you don't need: the host has a default for each, or `appsettings.json` gives it, except the program the host serves and `SITE_RELEASE`. Always give `AllowedHosts`: its default is any name.
 
-On a server, [`rdvba-site.service`](server/rdvba-site.service) gives `ASPNETCORE_URLS`, `RDWeb__Composition`, `SITE_RELEASE` and `TZ`, and `/etc/rdvba/site.env` the others. A name in that file wins over the service's, even with no value.
+On a server, [`rdvba-site.service`](server/rdvba-site.service) gives `ASPNETCORE_URLS`, `RDWeb__Composition`, `SITE_RELEASE` and `TZ`, and `/etc/rdvba/site.env` gives the server's own, such as `AllowedHosts`. A name in that file wins over the service's, even with no value.
 
 |Setting|What it is|
 |---|---|
