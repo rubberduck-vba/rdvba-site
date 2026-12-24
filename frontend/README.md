@@ -6,7 +6,7 @@ The pages of the site, in React and TypeScript. The build writes each page to an
 npm ci --ignore-scripts
 npm run build     # writes dist/
 npm test          # the page list, and the built files
-npm run preview   # serves dist/ on http://localhost:4173, with the site's security policy and invented answers of the backend
+npm run preview   # serves dist/ on http://localhost:4173, with the headers of deploy/appsettings.json and invented answers of the backend
 ```
 
 `npm run test:browser` opens each built page in Chromium: `npx playwright install chromium` downloads it once.

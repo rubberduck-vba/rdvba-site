@@ -29,6 +29,8 @@ release=$(tar --extract --gzip --to-stdout --file="$archive" ./RELEASE)
 folder=/srv/rdvba/releases/$release
 install -d /etc/rdvba "$folder"
 tar --extract --gzip --file="$archive" --directory="$folder" --no-same-owner --no-same-permissions
+cmp "$here/appsettings.json" "$folder/appsettings.json"
+echo "ok      the host's settings are at the release's root"
 echo 'AllowedHosts=site.example' | install --mode=600 /dev/stdin /etc/rdvba/site.env
 install --mode=644 "$here/server/rdvba-site.service" /etc/systemd/system/rdvba-site.service
 install --mode=755 "$here/server/rdvba-release.sh" /usr/local/sbin/rdvba-release

@@ -6,13 +6,14 @@ A merge to `main` whose checks are green reaches the staging server by itself. P
 |---|---|
 |[`deploy.yml`](../.github/workflows/deploy.yml)|The workflow that deploys.|
 |`check-secrets.sh`, `check-drafts.sh`, `send-release.sh`|Its steps: is there a server, does the release have a draft, and sending it.|
+|`appsettings.json`|The settings of the host that are the same on every server. Each release has it at its root.|
 |`server/`|What a server needs once: `install.sh` installs the service, the two scripts, and what the deployment's key can do.|
 |`site.env.example`|The settings of the host, by name.|
 |`tests/`|The tests that continuous integration runs, in a container and on a machine that are thrown away.|
 
 ## From a merge to the site
 
-1. **Build and Test** checks everything, then [`Publish-Release.ps1`](../tools/Publish-Release.ps1) puts the host, the composed backend, the pages' texts, the database's changes and the front end in one archive. Its name is the run, the attempt and the commit: `51496946255-1-c24fea8f0a1b`.
+1. **Build and Test** checks everything, then [`Publish-Release.ps1`](../tools/Publish-Release.ps1) puts the host and its settings, the composed backend, the pages' texts, the database's changes and the front end in one archive. Its name is the run, the attempt and the commit: `51496946255-1-c24fea8f0a1b`.
 2. **Deploy** follows a green run on `main`. It signs a [proof](https://docs.github.com/en/actions/concepts/security/artifact-attestations) that the archive comes from there, and sends both to staging.
 3. **For production,** start Deploy by hand on `main` with the number of the run that put the release on staging, which is in the address of that run's page. It builds nothing, and takes only a release that staging runs or ran, for 90 days. It refuses one that has a page marked as a draft: approve the text, remove the mark, and let that reach staging first.
 
@@ -67,12 +68,19 @@ The system users and the database come first: see [the database's README](../dat
 1. Make a key for this server only: `ssh-keygen -t ed25519`, with no passphrase.
 2. Copy this folder and the key's `.pub` file to the server, and run `sudo bash deploy/server/install.sh staging <key.pub>`, or `production`. Running it again updates the files. A deployment never does, so run it after each change of `server/`.
 3. Give `AllowedHosts` its value in `/etc/rdvba/site.env`, and restart SSH.
-4. Replace `SITE_NAME` in [`server/Caddyfile`](server/Caddyfile), on the server only.
+4. Copy [`server/Caddyfile`](server/Caddyfile) to `/etc/caddy/Caddyfile` on the server, replace each `SITE_NAME` in that copy, and run `sudo systemctl reload caddy`. `install.sh` doesn't copy this file: do this step again after each change of it. Its second block sends `www.SITE_NAME` to `SITE_NAME`: in production, give the `www` name a DNS record too, or Caddy can't get its certificate. On staging, which has no `www` name, remove that block.
 5. In the repository's settings, limit the environment to the `main` branch, and give `production` its required reviewer. Only then add the four secrets.
 
 ## Settings
 
-[`site.env.example`](site.env.example) names the settings of the host that serves the backend, with no values. A setting is an environment variable of the host's process. Leave out the ones you don't need: the host has a default for each, except the program it serves, `SITE_RELEASE` and the database. Always give `AllowedHosts`: its default is any name.
+The settings that are the same on every server are in [`appsettings.json`](appsettings.json). The host reads that file in the folder it starts in, which on a server is the release's, so code and settings go forward and back together. It has:
+
+- `RDWeb:Pool:RequestTimeout`: a request gets 10 seconds, from its arrival to its answer;
+- `RDWeb:StaticFiles`, `RDWeb:ResponseHeaders` and `RDWeb:Data`: the pages, the headers of the answers and the database. The front end's preview sends the same headers.
+
+An environment variable wins over the file, so a name in `/etc/rdvba/site.env`, such as `RDWeb__Pool__RequestTimeout`, replaces the file's value on that server.
+
+[`site.env.example`](site.env.example) names the settings of the host that serves the backend, with no values. A setting is an environment variable of the host's process. Leave out the ones you don't need: the host has a default for each, except the program it serves and `SITE_RELEASE`. Always give `AllowedHosts`: its default is any name.
 
 On a server, [`rdvba-site.service`](server/rdvba-site.service) gives `ASPNETCORE_URLS`, `RDWeb__Composition`, `SITE_RELEASE` and `TZ`, and `/etc/rdvba/site.env` the others. A name in that file wins over the service's, even with no value.
 
@@ -84,7 +92,7 @@ On a server, [`rdvba-site.service`](server/rdvba-site.service) gives `ASPNETCORE
 |`RDWeb__Composition`|The program: the `.rdcomposition` file that `rdc compose` writes, with its `Symbols` folder beside it when it has one.|
 |`RDWeb__Pool__MaxMachines`|The requests that run at the same time, at most. The number of processors by default.|
 |`RDWeb__ForwardedHeaders__KnownProxies`|The addresses of the proxies the host believes, besides its own machine.|
-|`RDWeb__Data__open__Provider`, `RDWeb__Data__open__ConnectionString`|Required. The database `open`, which the public routes read as `rdvba_open`: `PostgreSQL`, and how to reach it. Without them, the host doesn't start, and its error names the setting. It starts when the database doesn't answer: only the routes that read it are then errors.|
+|`RDWeb__Data__open__Provider`, `RDWeb__Data__open__ConnectionString`|Required. The database `open`, which the public routes read as `rdvba_open`: `PostgreSQL`, and how to reach it. `appsettings.json` gives them on a server. Without them, the host doesn't start, and its error names the setting. It starts when the database doesn't answer: only the routes that read it are then errors.|
 |`SITE_RELEASE`|Required. The full path of the release's folder, where [`Publish-Content.ps1`](../tools/Publish-Content.ps1) writes the pages' texts and the site's message, in `content`. The program reads them there at each request. Without this setting, or with a path that isn't full, the host doesn't start, and its error names the setting.|
 |`TZ`|The time zone of the host's process, on Linux. Give it `UTC`: the dates of the site's message are in UTC, and RD-VBA's `Now` is the local time.|
 
@@ -93,4 +101,4 @@ The [hosting reference](https://rubberduck-vba.github.io/RDCore.Web/specs/rdweb.
 The folder the host is started from doesn't say where the texts are: RD-VBA reads a relative path from the folder the program was built in, when that folder exists.
 
 > [!IMPORTANT]
-> A file with values never goes in the repository. Git ignores `*.env` files here, and a secret that reaches a commit is replaced, not only deleted.
+> `appsettings.json` has no secret and no server's address. A file with either never goes in the repository. Git ignores `*.env` files here, and a secret that reaches a commit is replaced, not only deleted.

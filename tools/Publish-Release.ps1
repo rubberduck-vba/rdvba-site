@@ -1,17 +1,18 @@
 <#
 .SYNOPSIS
-Makes the release that a deployment takes to a server: one archive with the host, the composed backend, the pages' texts, the database's changes and, when it
-is built, the front end.
+Makes the release that a deployment takes to a server: one archive with the host and its settings, the composed backend, the pages' texts, the database's
+changes and, when it is built, the front end.
 
 .DESCRIPTION
 It compiles nothing: it takes what tools/Get-Platform.ps1 and tools/Test-Backend.ps1 left, so what is deployed is what was tested. The archive holds:
 
-RELEASE     the release's name
-host/       RDWeb's host, with its libraries
-site/       Site.rdcomposition, and its Symbols folder when it has one
-content/    the pages' texts and the site's message, which tools/Publish-Content.ps1 writes
-database/   the changes, and apply-database.sh
-wwwroot/    the front end's pages, from frontend/dist. Left out when that folder isn't there
+RELEASE           the release's name
+appsettings.json  the host's settings, from deploy/appsettings.json. The service starts in the release's folder, where the host reads them
+host/             RDWeb's host, with its libraries
+site/             Site.rdcomposition, and its Symbols folder when it has one
+content/          the pages' texts and the site's message, which tools/Publish-Content.ps1 writes
+database/         the changes, and apply-database.sh
+wwwroot/          the front end's pages, from frontend/dist. Left out when that folder isn't there
 
 It runs on Linux, as the server does.
 
@@ -46,6 +47,7 @@ try
 {
     $null = New-Item -ItemType Directory $folder, "$folder/site", "$folder/database"
     Set-Content -LiteralPath "$folder/RELEASE" $Name
+    Copy-Item -LiteralPath (Join-Path $repository 'deploy/appsettings.json') $folder
 
     Copy-Item -LiteralPath (Join-Path $PlatformRoot 'Extensions/RDCore.Web') "$folder/host" -Recurse
     Copy-Item -LiteralPath (Join-Path $composed 'Site.rdcomposition') "$folder/site"
