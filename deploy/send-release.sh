@@ -59,7 +59,7 @@ CONFIG
 
 echo "Sending $release."
 status=0
-ssh -T -F "$work/config" -E "$work/log" site "deploy $release $sum" <"$work/upload" 2>>"$work/log" || status=$?
+ssh -T -F "$work/config" -E "$work/log" site "deploy $release $sum" <"$work/upload" 2>"$work/errors" || status=$?
 if [[ $status -eq 255 ]]; then
     case $(cat -- "$work/log") in
         *'Host key verification failed'*) fail "the server's key is not the one in DEPLOY_KNOWN_HOSTS, or that line has another name or port than DEPLOY_HOST and DEPLOY_PORT." ;;
