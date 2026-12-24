@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { prerenderToNodeStream } from 'react-dom/static';
 import type { Manifest } from 'vite';
 import { fileOf, languages, pages } from './pages.ts';
+import { site } from './src/company.ts';
 import { type Assets, Document, type DocumentProps } from './src/Document.tsx';
 import { NotFound, notFoundTitle } from './src/pages/NotFound.tsx';
 import { components } from './src/pages/index.tsx';
@@ -42,12 +43,22 @@ async function write(file: string, html: string) {
     await writeFile(path, html);
 }
 
+/** Each listed page, by its main address in each language. */
+function sitemap(): string {
+    const locations = pages.filter(page => !page.unlisted)
+        .flatMap(page => languages.map(language => `  <url><loc>${site}${page.addresses[language][0]}</loc></url>`));
+    return [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...locations, '</urlset>', '',
+    ].join('\n');
+}
+
 const assets = await readAssets();
 for (const page of pages) {
     for (const language of languages) {
         const html = await render({
             language, page, assets,
-            title: page.title[language],
+            title: (page.headline ?? page.title)[language],
             description: page.description[language],
             children: createElement(components[page.name], { page, language }),
         });
@@ -55,5 +66,6 @@ for (const page of pages) {
     }
 }
 await write('404.html', await render({ language: 'fr', assets, title: notFoundTitle, children: createElement(NotFound) }));
+await writeFile(join(folder, 'sitemap.xml'), sitemap());
 // Only this script needs the list of the built files.
 await rm(join(folder, '.vite'), { recursive: true });

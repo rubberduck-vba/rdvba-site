@@ -24,6 +24,13 @@ export interface DocumentProps {
     children: ReactNode;
 }
 
+const preview = {
+    address: `${site}/images/share-preview.png`,
+    alt: { fr: 'Canard bleu et « rubberduckvba.ca »', en: 'Blue duck and "rubberduckvba.ca"' },
+};
+
+const locales = { fr: 'fr_CA', en: 'en_CA' };
+
 // JSON inside a script element: a "<" would let a text close the element.
 const companyJson = JSON.stringify(company).replaceAll('<', '\\u003c');
 
@@ -42,6 +49,23 @@ export function Document({ language, page, title, description, assets, children 
                 {page && <link rel="canonical" href={site + page.addresses[language][0]} />}
                 {page && languages.map(each =>
                     <link key={each} rel="alternate" hrefLang={each} href={site + page.addresses[each][0]} />)}
+                <link rel="icon" href="/images/favicon.ico" />
+                {page && (
+                    <>
+                        <meta property="og:type" content="website" />
+                        <meta property="og:site_name" content="rubberduckvba.ca" />
+                        <meta property="og:title" content={title} />
+                        <meta property="og:description" content={description} />
+                        <meta property="og:url" content={site + page.addresses[language][0]} />
+                        <meta property="og:locale" content={locales[language]} />
+                        <meta property="og:locale:alternate" content={locales[other]} />
+                        <meta property="og:image" content={preview.address} />
+                        <meta property="og:image:width" content="1200" />
+                        <meta property="og:image:height" content="630" />
+                        <meta property="og:image:alt" content={preview.alt[language]} />
+                        <meta name="twitter:card" content="summary_large_image" />
+                    </>
+                )}
                 <script src="/head.js" />
                 {assets.styles.map(href => <link key={href} rel="stylesheet" href={href} />)}
                 {assets.imports.map(href => <link key={href} rel="modulepreload" href={href} />)}
