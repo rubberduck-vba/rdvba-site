@@ -12,7 +12,7 @@ Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
     AddServices builder.Services
 End Sub
 
-' Each service, and the class that provides it. RDWeb calls the class's Create once per request, and gives it the services its parameters name.
+' Each service, and the class that provides it. A request that needs one is given its own: RDWeb calls the class's Create, with the services its parameters name.
 Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
     services.AddScoped IClock, SystemClock
     services.AddScoped ISiteOptions, SiteOptions

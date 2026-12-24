@@ -21,7 +21,8 @@
       "PublishedPagesTests.bas",
       "SiteControllerTests.bas",
       "SiteMessagesTests.bas",
-      "SiteOptionsTests.bas"
+      "SiteOptionsTests.bas",
+      "SystemClockTests.bas"
     ],
     "OtherFiles": [],
     "Folders": [],

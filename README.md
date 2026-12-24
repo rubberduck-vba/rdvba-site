@@ -60,7 +60,7 @@ Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
 End Sub
 ```
 
-Each service is an interface and the class that provides it. The class's `Create` function does what a constructor does in ASP.NET Core: its parameters name the services it needs, and RDWeb gives them. A controller that needs services has a `Create` too. For a request to `sitemessage`, RDWeb makes the switches, the settings, the content folder, the clock and the message's service, then [`SiteController`](backend/site/SiteController.cls). The tests call the same `Create` functions with fakes, such as [`FakeClock`](backend/tests/FakeClock.cls), and need no file and no clock.
+Each service is an interface and the class that provides it. The class's `Create` function does what a constructor does in ASP.NET Core: its parameters name the services it needs, and RDWeb gives them. A controller that needs services has a `Create` too. For a request to `sitemessage`, RDWeb makes the switches, the settings, the content folder, the clock and the message's service, then [`SiteController`](backend/site/SiteController.cls). The tests call the same `Create` functions, and give them fakes, such as [`FakeClock`](backend/tests/FakeClock.cls), in place of the clock and the files.
 
 |Folder|What it holds|
 |---|---|

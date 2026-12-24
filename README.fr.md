@@ -60,7 +60,7 @@ Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
 End Sub
 ```
 
-Chaque service est une interface et la classe qui la fournit. La fonction `Create` de la classe fait ce qu'un constructeur fait dans ASP.NET Core : ses paramètres nomment les services dont elle a besoin, et RDWeb les lui donne. Un contrôleur qui a besoin de services a aussi sa fonction `Create`. Pour une requête à `sitemessage`, RDWeb crée les interrupteurs, les paramètres du site, le dossier du contenu, l'horloge et le service du message, puis [`SiteController`](backend/site/SiteController.cls). Les tests appellent les mêmes fonctions `Create` avec des doublures, comme [`FakeClock`](backend/tests/FakeClock.cls), et n'ont besoin ni de fichier ni d'horloge.
+Chaque service est une interface et la classe qui la fournit. La fonction `Create` de la classe fait ce qu'un constructeur fait dans ASP.NET Core : ses paramètres nomment les services dont elle a besoin, et RDWeb les lui donne. Un contrôleur qui a besoin de services a aussi sa fonction `Create`. Pour une requête à `sitemessage`, RDWeb crée les interrupteurs, les paramètres du site, le dossier du contenu, l'horloge et le service du message, puis [`SiteController`](backend/site/SiteController.cls). Les tests appellent les mêmes fonctions `Create`, et leur donnent des doublures, comme [`FakeClock`](backend/tests/FakeClock.cls), à la place de l'horloge et des fichiers.
 
 |Dossier|Contenu|
 |---|---|
