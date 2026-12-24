@@ -24,7 +24,22 @@ main:focus {
 }
 
 main h2 {
+    margin-top: 1.5rem;
     font-size: 1.25rem;
+}
+
+main .home-card h2 {
+    margin-top: 0;
+    font-size: 1.5rem;
+}
+
+.card-body > div:first-child > h2:first-child {
+    margin-top: 0;
+}
+
+main h3 {
+    margin-top: 1.25rem;
+    font-size: 1.1rem;
 }
 
 .icon svg {
@@ -33,19 +48,46 @@ main h2 {
     vertical-align: -0.125em;
 }
 
-/* The logo's place. */
-.logo-box {
-    display: block;
-    width: 72px;
-    height: 72px;
-    border: 1px solid var(--bs-border-color);
-    border-radius: var(--bs-border-radius);
+/* Bootstrap's grey is too pale for a text on the dark theme. */
+.btn-outline-secondary {
+    --bs-btn-color: var(--bs-body-color);
 }
 
-.logo-box-large {
-    width: 200px;
-    height: 200px;
-    margin: 0 auto 1.5rem;
+.page-card {
+    max-width: 56rem;
+    margin-inline: auto;
+}
+
+.measure {
+    max-width: 44rem;
+}
+
+.card-body li {
+    margin-bottom: 0.25rem;
+}
+
+.hero {
+    width: 863px;
+}
+
+.link-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+}
+
+.fold summary .icon svg {
+    transition: transform 0.2s;
+}
+
+.fold[open] summary .icon svg {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fold summary .icon svg {
+        transition: none;
+    }
 }
 
 /* A menu entry: its drawing, and its name below. */

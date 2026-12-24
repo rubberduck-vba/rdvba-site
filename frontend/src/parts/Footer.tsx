@@ -1,5 +1,6 @@
 import { type Language, type PageName, pageNamed } from '../../pages.ts';
 import { company } from '../company.ts';
+import { Logo } from './Logo.tsx';
 
 const links: readonly PageName[] = ['privacy', 'terms', 'contact'];
 
@@ -9,7 +10,7 @@ export const Footer = ({ language }: { language: Language }) => (
         <hr />
         <p className="fw-medium my-2" lang="la">V I V A T ❤️ C U C U M I S ™</p>
         <hr />
-        <span className="logo-box logo-box-large" aria-hidden="true" />
+        <div className="mb-4"><Logo width={200} alt={`Logo™ ${company.name}`} /></div>
         <div className="legal px-3">
             <p>© Copyright <strong>{company.name}</strong> (2026)</p>
             <p lang="fr">

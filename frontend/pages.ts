@@ -16,6 +16,8 @@ export interface Page {
     readonly name: PageName;
     readonly title: Text;
     readonly description: Text;
+    /** The title of the browser's tab and of a search result, where the page's name says too little. */
+    readonly headline?: Text;
     readonly addresses: Readonly<Record<Language, readonly [string, ...string[]]>>;
     /** Which download category is open. */
     readonly category?: string;
@@ -48,9 +50,10 @@ export const pages: readonly Page[] = [
         name: 'home',
         title: { fr: 'Accueil', en: 'Home' },
         description: {
-            fr: 'RDCore et Rubberduck : des outils libres pour le langage VBA.',
-            en: 'RDCore and Rubberduck: open-source tools for the VBA language.',
+            fr: 'RDCore exécute le code VBA hors de l\'éditeur Visual Basic, et Rubberduck outille l\'éditeur. Les deux sont gratuits et à code source ouvert.',
+            en: 'RDCore runs VBA code outside the Visual Basic Editor, and Rubberduck adds tools to the editor. Both are free and open source.',
         },
+        headline: { fr: 'RDCore et Rubberduck, pour VBA', en: 'RDCore and Rubberduck, for VBA' },
         addresses: { fr: ['/', '/accueil'], en: ['/home'] },
     },
     {
@@ -81,19 +84,28 @@ export const pages: readonly Page[] = [
     {
         name: 'about',
         title: { fr: 'À propos', en: 'About' },
-        description: { fr: 'Le site, et ce qui le fait fonctionner.', en: 'The site, and what runs it.' },
+        description: {
+            fr: 'Rubberduck, RDCore, la société qui maintient RDCore, et ce qui fait fonctionner ce site.',
+            en: 'Rubberduck, RDCore, the company that maintains RDCore, and what runs this site.',
+        },
         addresses: { fr: ['/a-propos'], en: ['/about'] },
     },
     {
         name: 'faq',
         title: { fr: 'Foire aux questions', en: 'Frequently asked questions' },
-        description: { fr: 'Les questions fréquentes et leurs réponses.', en: 'Common questions and their answers.' },
+        description: {
+            fr: 'Ce que coûte RDCore, où il fonctionne, par où commencer, et ce que veut dire « Vivat Cucumis ».',
+            en: 'What RDCore costs, where it works, how to start, and what "Vivat Cucumis" means.',
+        },
         addresses: { fr: ['/foire-aux-questions'], en: ['/faq'] },
     },
     {
         name: 'roadmap',
         title: { fr: 'Feuille de route', en: 'Roadmap' },
-        description: { fr: 'Les étapes du projet.', en: 'The stages of the project.' },
+        description: {
+            fr: 'Ce que RDCore fait dans sa version alpha, et ce qui viendra avant la bêta.',
+            en: 'What RDCore does in its alpha, and what comes before the beta.',
+        },
         addresses: { fr: ['/feuille-de-route'], en: ['/roadmap'] },
     },
     {
@@ -114,7 +126,10 @@ export const pages: readonly Page[] = [
     {
         name: 'contact',
         title: { fr: 'Nous joindre', en: 'Contact us' },
-        description: { fr: 'Comment nous joindre.', en: 'How to reach us.' },
+        description: {
+            fr: 'Les adresses courriel et l\'adresse postale de 9562-7303 Québec inc., et comment signaler une vulnérabilité.',
+            en: 'The email and mailing addresses of 9562-7303 Québec inc., and how to report a vulnerability.',
+        },
         addresses: { fr: ['/nous-joindre'], en: ['/contact', '/contact-us'] },
     },
 ];
