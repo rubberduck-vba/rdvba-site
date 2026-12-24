@@ -25,6 +25,17 @@ const Brand = () => (
     </PageLink>
 );
 
+/** What a menu entry shows for a page: its icon and its title. */
+function PageLabel({ to, className }: { to: PageName; className?: string }) {
+    const text = useText();
+    return (
+        <>
+            <Icon svg={pageIcons[to]} />
+            <span className={className}>{text(pageNamed(to).title)}</span>
+        </>
+    );
+}
+
 /** The header of a page; `page` is none for an unknown address. */
 export function Header({ page }: { page?: Page }) {
     const text = useText();
@@ -43,19 +54,13 @@ export function Header({ page }: { page?: Page }) {
                         {links.map(name => (
                             <li className="nav-item" key={name}>
                                 <PageLink to={name} current={name === page?.name} className="nav-link nav-large">
-                                    <Icon svg={pageIcons[name]} />
-                                    <span>{text(pageNamed(name).title)}</span>
+                                    <PageLabel to={name} />
                                 </PageLink>
                             </li>
                         ))}
                         <li className="nav-item">
                             <Menu
-                                label={
-                                    <>
-                                        <Icon svg={pageIcons.about} />
-                                        <span className="dropdown-toggle">{text(pageNamed('about').title)}</span>
-                                    </>
-                                }
+                                label={<PageLabel to="about" className="dropdown-toggle" />}
                                 current={aboutLinks.some(name => name === page?.name)}
                             >
                                 {aboutLinks.map(name => (
