@@ -14,7 +14,7 @@ A merge to `main` whose checks are green reaches the staging server by itself. P
 
 1. **Build and Test** checks everything, then [`Publish-Release.ps1`](../tools/Publish-Release.ps1) puts the host, the composed backend, the pages' texts, the database's changes and the front end in one archive. Its name is the run, the attempt and the commit: `51496946255-1-c24fea8f0a1b`.
 2. **Deploy** follows a green run on `main`. It signs a [proof](https://docs.github.com/en/actions/concepts/security/artifact-attestations) that the archive comes from there, and sends both to staging.
-3. **For production,** start Deploy by hand on `main` with the release's name, which the summary of staging's run gives. It builds nothing, and takes only a release that was sent to staging, for 90 days.
+3. **For production,** start Deploy by hand on `main` with the number of the run that put the release on staging, which is in the address of that run's page. It builds nothing, and takes only a release that staging runs or ran, for 90 days.
 
 The server then, in this order:
 
@@ -27,6 +27,8 @@ The server then, in this order:
 7. puts the previous release back when there is no answer, and the workflow fails.
 
 The last five releases stay. A failure before step 6 leaves the site as it was. The changes of the database stay even when a release is put back, since a change never breaks the version before it.
+
+**What the server's programs write stays there:** the workflow's log is public, and an error can name the server. Only the scripts' own sentences leave it. The rest of the last deployment is in `/var/lib/rdvba-deploy`: `errors.log`, of 1 MB at most, and `database.log` for the database's changes.
 
 **To go back to the previous release,** on the server: `sudo rdvba-release back`.
 
@@ -43,19 +45,19 @@ Each of the two environments of the repository, `staging` and `production`, has 
 
 Both environments accept the `main` branch only, and `production` has a required reviewer.
 
-**The key opens no command line.** Whoever has it can only ask for a deployment, and the server checks the proof itself, so it takes nothing but a release that this workflow made from `main`.
+**The key opens no command line.** Whoever has it can only ask for a deployment, and the server checks the proof itself, so it takes nothing but a release that this workflow signed on `main`. The proof doesn't say that production's reviewer approved: whoever has production's key can deploy there a release that was only sent to staging.
 
-**A secret of the site itself** goes the same way, on SSH's input, to `/etc/rdvba/secrets.env`, which only root can read. There is none yet. To add one, put its name in `names` in [`rdvba-release.sh`](server/rdvba-release.sh) and in `settings` in [`send-release.sh`](send-release.sh), and its value in the workflow's `Deploy` steps, from the environment's secret. Then run `install.sh` on the servers again. A value has letters, digits and `+/=_.~:@-` only.
+**A secret of the site itself** goes the same way, on SSH's input, to `/etc/rdvba/secrets.env`, which only root can read. There is none yet. To add one, put its name in `names` in [`rdvba-release.sh`](server/rdvba-release.sh) and in `settings` in [`send-release.sh`](send-release.sh), and its value in the workflow's `Deploy` steps, from the environment's secret. Run `install.sh` on the servers again too: until then, they refuse the new name and the deployment fails. A value has letters, digits and `+/=_.~:@-` only.
 
 ## Setting up a server
 
 The system users, the folders and the database come first: see [the database's README](../database/README.md#setting-up-a-server). The server needs the ASP.NET Core 11 runtime, Caddy, PostgreSQL's client, `age`, `curl` and the GitHub CLI, which checks the proof and needs no account.
 
 1. Make a key for this server only: `ssh-keygen -t ed25519`, with no passphrase.
-2. Copy this folder and the key's `.pub` file to the server, and run `sudo bash deploy/server/install.sh staging <key.pub>`, or `production`. Running it again updates the files.
+2. Copy this folder and the key's `.pub` file to the server, and run `sudo bash deploy/server/install.sh staging <key.pub>`, or `production`. Running it again updates the files. A deployment never does, so run it after each change of `server/`.
 3. Give `AllowedHosts` its value in `/etc/rdvba/site.env`, and restart SSH.
 4. Replace `SITE_NAME` in [`server/Caddyfile`](server/Caddyfile), on the server only.
-5. Add the four secrets to the environment.
+5. In the repository's settings, limit the environment to the `main` branch, and give `production` its required reviewer. Only then add the four secrets.
 
 ## Settings
 
