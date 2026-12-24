@@ -4,6 +4,7 @@
 #
 # It connects as rdvba_owner to the database rdvba, unless psql's own variables (PGUSER, PGDATABASE, PGHOST, PGPORT) say otherwise.
 # Each change is one transaction with its line in site.schema_change: the first error undoes its change and ends the script.
+# A change that ends that transaction itself is refused too, but only once it has run, and what it did can stay.
 set -euo pipefail
 export LC_ALL=C
 export PGUSER=${PGUSER:-rdvba_owner} PGDATABASE=${PGDATABASE:-rdvba} PGCLIENTENCODING=UTF8
@@ -30,7 +31,7 @@ for file in "${files[@]}"; do
     [[ ${file:0:4} == "$expected" ]] || fail "$file: number $expected was expected here."
 
     # a change that ended its transaction could stay half done, and a psql command could end it too.
-    # a function's body has BEGIN with no semicolon, which is allowed.
+    # a function's body has BEGIN with no semicolon, which is allowed. It also has END;, so a change that ends its transaction that way is noticed after it ran.
     if grep -qiE '^[[:space:]]*(\\|begin[[:space:]]*(;|work|transaction|isolation|read)|start[[:space:]]+transaction|(commit|rollback|abort)([^[:alnum:]_]|$))' -- "$file"; then
         fail "$file: a change has no psql command, and doesn't begin or end a transaction."
     fi
@@ -45,7 +46,16 @@ SELECT NOT EXISTS (SELECT FROM site.schema_change WHERE number = $number) AS is_
 \\if :is_new
 \\echo Applying $file
 BEGIN;
+SELECT pg_current_xact_id() AS change_transaction \\gset
 \\i $file
+SELECT pg_current_xact_id() <> :'change_transaction'::xid8 AS ended_early \\gset
+\\if :ended_early
+DO \$\$
+BEGIN
+    RAISE EXCEPTION '$file ended its own transaction, so it could not be undone. The database can hold all of it or a part, with no line in site.schema_change. Remove what it left, correct the file, then run this again.';
+END
+\$\$;
+\\endif
 INSERT INTO site.schema_change (number, name, sha256) VALUES ($number, '$file', '$sum');
 COMMIT;
 \\endif
