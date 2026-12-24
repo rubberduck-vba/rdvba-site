@@ -68,7 +68,7 @@ The system users and the database come first: see [the database's README](../dat
 1. Make a key for this server only: `ssh-keygen -t ed25519`, with no passphrase.
 2. Copy this folder and the key's `.pub` file to the server, and run `sudo bash deploy/server/install.sh staging <key.pub>`, or `production`. Running it again updates the files. A deployment never does, so run it after each change of `server/`.
 3. Give `AllowedHosts` its value in `/etc/rdvba/site.env`, and restart SSH.
-4. Replace each `SITE_NAME` in [`server/Caddyfile`](server/Caddyfile), on the server only. Its second block sends `www.SITE_NAME` to `SITE_NAME`: in production, give the `www` name a DNS record too, or Caddy can't get its certificate. On staging, which has no `www` name, remove that block.
+4. Copy [`server/Caddyfile`](server/Caddyfile) to `/etc/caddy/Caddyfile` on the server, replace each `SITE_NAME` in that copy, and run `sudo systemctl reload caddy`. `install.sh` doesn't copy this file: do this step again after each change of it. Its second block sends `www.SITE_NAME` to `SITE_NAME`: in production, give the `www` name a DNS record too, or Caddy can't get its certificate. On staging, which has no `www` name, remove that block.
 5. In the repository's settings, limit the environment to the `main` branch, and give `production` its required reviewer. Only then add the four secrets.
 
 ## Settings
@@ -78,7 +78,7 @@ The settings that are the same on every server are in [`appsettings.json`](appse
 - `RDWeb:Pool:RequestTimeout`: a request gets 10 seconds, from its arrival to its answer;
 - `RDWeb:StaticFiles`, `RDWeb:ResponseHeaders` and `RDWeb:Data`: the pages, the headers of the answers and the database. The front end's preview sends the same headers.
 
-Of these, the host that the site has today reads only `RDWeb:Pool:RequestTimeout`: it ignores the others, and sends none of the headers. An environment variable wins over the file.
+Of these, the host that the site runs reads only `RDWeb:Pool:RequestTimeout`: it ignores the others, and sends none of the headers. An environment variable wins over the file, so a name in `/etc/rdvba/site.env`, such as `RDWeb__Pool__RequestTimeout`, replaces the file's value on that server.
 
 [`site.env.example`](site.env.example) names the settings of the host that serves the backend, with no values. A setting is an environment variable of the host's process. Leave out the ones you don't need: the host has a default for each, except the program it serves and `SITE_RELEASE`. Always give `AllowedHosts`: its default is any name.
 
