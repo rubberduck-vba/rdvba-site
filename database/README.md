@@ -8,7 +8,7 @@ The site's PostgreSQL database: its changes, as numbered SQL files, the script t
 |`apply-database.sh`|Applies the changes that the database doesn't have yet.|
 |`scripts/`|Templates that add or correct a row by hand.|
 |`server/`|What a new server needs once: the database, its users and PostgreSQL's settings.|
-|`tests/`|The test that continuous integration runs on a new server.|
+|`tests/`|The tests that continuous integration runs on a new server.|
 
 ## Changes
 
@@ -58,4 +58,4 @@ There is no password: PostgreSQL listens on the machine's own socket only, and r
 
 ## Tests
 
-Continuous integration starts PostgreSQL in a container. `tests/set-up-server.sh` does steps 1 and 2 in it. `tests/test-database.sh` does steps 3 and 4, then tries what each user can and can't do. It all runs in GitHub Actions only.
+Continuous integration starts PostgreSQL in a container. `tests/set-up-server.sh` does steps 1 and 2 in it. `tests/test-database.sh` does steps 3 and 4, then tries what each user can and can't do. `tests/test-downloads.sh` then runs the release of the site in the same container, adds invented files, and compares the answers of the downloads' routes, field by field, with what [`api.ts`](../frontend/src/api.ts) expects. It all runs in GitHub Actions only.
