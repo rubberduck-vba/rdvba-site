@@ -501,6 +501,75 @@ allowed rdvba_owner 'a switch added with no state is off' 'f' "
     INSERT INTO site.switch (key, title_en, title_fr, off_en, off_fr, on_en, on_fr)
     VALUES ('invented-switch', 'Invented', 'Inventé', 'Off.', 'Fermé.', 'On.', 'Ouvert.') RETURNING is_on"
 
+# scripts/message.sql, run as the README says. A day ago and tomorrow are the test's, so the message shows whenever it runs.
+cp "$source/scripts/message.sql" filled.sql
+messages="SELECT message FROM site.message ORDER BY key"
+query rdvba_owner "$messages" >before.txt
+if found=$(run_script filled.sql); then failed 'the message script refuses a template left unfilled' "$found"
+elif [[ $found == *'violates check constraint'* ]]; then passed 'the message script refuses a template left unfilled'
+else failed 'the message script refuses a template left unfilled' "$found"; fi
+if found=$(diff before.txt <(query rdvba_owner "$messages")); then passed 'and changes nothing'; else failed 'and changes nothing' "$found"; fi
+
+# an hour ago: it starts after invented-now, so of the two that show, it is the one visitors get.
+starts=$(date -u -d '1 hour ago' '+%F %H:%M')
+fill key invented-script
+fill kind danger
+fill starts_at "$starts"
+fill ends_at "$(date -u -d tomorrow '+%F %H:%M')"
+fill text_en Careful.
+fill text_fr "Prudence, l''été."
+# the person's own time zone is not UTC here, and the script must not read the times in it.
+found=$(as rdvba-deploy env PGTZ=EST5 psql -X -U rdvba_owner -d rdvba --no-align --tuples-only -f - <filled.sql 2>&1) || true
+if [[ $found == *'added|invented-script'*"invented-script|danger|Careful.|Prudence, l'été."* ]]; then passed 'the script adds a message, and says which one visitors get'
+else failed 'the script adds a message, and says which one visitors get' "$found"; fi
+allowed rdvba_owner 'and reads a time with no offset as UTC' "$starts" "SELECT to_char(starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') FROM site.message WHERE key = 'invented-script'"
+query rdvba_owner "$messages" >added.txt
+if found=$(diff before.txt <(grep -v '^(invented-script,' added.txt)); then passed 'and changes no other message'; else failed 'and changes no other message' "$found"; fi
+
+found=$(run_script filled.sql) || true
+if [[ $found == *'corrected|invented-script'* ]]; then passed 'the message script runs again'; else failed 'the message script runs again' "$found"; fi
+if found=$(diff added.txt <(query rdvba_owner "$messages")); then passed 'and gives the same row'; else failed 'and gives the same row' "$found"; fi
+
+fill shown no
+found=$(run_script filled.sql) || true
+if [[ $found == *'corrected|invented-script'*'invented-now|warning|Now.|Maintenant.'* ]]; then passed 'the script withdraws a message, and visitors get the one that was behind it'
+else failed 'the script withdraws a message, and visitors get the one that was behind it' "$found"; fi
+
+# scripts/switch.sql, on the invented switch: the ones of the change stay as they are, for test-routes.sh.
+cp "$source/scripts/switch.sql" filled.sql
+switches="SELECT switch FROM site.switch ORDER BY key"
+query rdvba_owner "$switches" >before.txt
+for refused_script in "$source/scripts/switch.sql" filled.sql; do
+    if found=$(run_script "$refused_script"); then failed 'the switch script refuses a template left unfilled, or an unknown key' "$found"
+    elif [[ $found == *'violates'* ]]; then passed 'the switch script refuses a template left unfilled, or an unknown key'
+    else failed 'the switch script refuses a template left unfilled, or an unknown key' "$found"; fi
+    fill title_en Invented
+    fill title_fr Inventé
+    fill off_en Off.
+    fill off_fr Fermé.
+    fill on_en On.
+    fill on_fr "Ouvert, l''été."
+done
+if found=$(diff before.txt <(query rdvba_owner "$switches")); then passed 'and changes nothing'; else failed 'and changes nothing' "$found"; fi
+
+fill key invented-switch
+fill on yes
+found=$(run_script filled.sql) || true
+if [[ $found == *'changed|invented-switch'*"invented-switch|t|Invented|Inventé|On.|Ouvert, l'été."* ]]; then passed 'the script turns a switch on, and says what visitors get'
+else failed 'the script turns a switch on, and says what visitors get' "$found"; fi
+allowed rdvba_open 'reads the switch as the script left it' 't' "SELECT is_on FROM pub.switch WHERE key = 'invented-switch'"
+query rdvba_owner "$switches" >changed.txt
+if found=$(diff <(grep -v '^(invented-switch,' before.txt) <(grep -v '^(invented-switch,' changed.txt)); then passed 'and changes no other switch'; else failed 'and changes no other switch' "$found"; fi
+
+found=$(run_script filled.sql) || true
+if [[ $found == *'changed|invented-switch'* ]]; then passed 'the switch script runs again'; else failed 'the switch script runs again' "$found"; fi
+if found=$(diff changed.txt <(query rdvba_owner "$switches")); then passed 'and gives the same row'; else failed 'and gives the same row' "$found"; fi
+
+fill on no
+found=$(run_script filled.sql) || true
+if [[ $found == *'invented-switch|f|Invented|Inventé|Off.|Fermé.'* ]]; then passed 'the script turns a switch off'; else failed 'the script turns a switch off' "$found"; fi
+query rdvba_owner "DELETE FROM site.switch WHERE key = 'invented-switch'"
+
 # --- the log
 
 # the error quotes the row to the one who sent it, and the log doesn't
