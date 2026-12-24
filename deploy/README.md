@@ -7,7 +7,7 @@ A merge to `main` whose checks are green reaches the staging server by itself. P
 |[`deploy.yml`](../.github/workflows/deploy.yml)|The workflow that deploys.|
 |`check-secrets.sh`, `check-drafts.sh`, `send-release.sh`|Its steps: is there a server, does the release have a draft, and sending it.|
 |`appsettings.json`|The settings of the host that are the same on every server. Each release has it at its root.|
-|`server/`|What a server needs once: `install.sh` installs the service, the two scripts, and what the deployment's key can do.|
+|`server/`|What a server needs once: `install.sh` installs the service, the deployment's two scripts, what its key can do, and the [job that reads the blog](#the-blogs-posts).|
 |`site.env.example`|The settings of the host, by name.|
 |`tests/`|The tests that continuous integration runs, in a container and on a machine that are thrown away.|
 
@@ -52,7 +52,7 @@ Both environments accept the `main` branch only, and `production` has a required
 
 ## Setting up a server
 
-The system users and the database come first: see [the database's README](../database/README.md#setting-up-a-server). `rdvba-deploy` needs a login shell, such as `/bin/bash`: sshd runs its command through it. The server needs the ASP.NET Core 11 runtime, Caddy, PostgreSQL's client, `age`, `curl` and the GitHub CLI, which checks the proof and needs no account.
+The system users and the database come first: see [the database's README](../database/README.md#setting-up-a-server). `rdvba-deploy` needs a login shell, such as `/bin/bash`: sshd runs its command through it. The server needs the ASP.NET Core 11 runtime, Caddy, PostgreSQL's client, `age`, `curl` and the GitHub CLI, which checks the proof and needs no account. The blog's job reads XML in the database, so PostgreSQL has to be built with XML support, as the packages of Debian and Ubuntu are.
 
 `install.sh` also expects these, and makes none of them:
 
@@ -67,9 +67,19 @@ The system users and the database come first: see [the database's README](../dat
 
 1. Make a key for this server only: `ssh-keygen -t ed25519`, with no passphrase.
 2. Copy this folder and the key's `.pub` file to the server, and run `sudo bash deploy/server/install.sh staging <key.pub>`, or `production`. Running it again updates the files. A deployment never does, so run it after each change of `server/`.
-3. Give `AllowedHosts` its value in `/etc/rdvba/site.env`, and restart SSH.
+3. Give `AllowedHosts` its value in `/etc/rdvba/site.env`, restart SSH, and start the [blog's job](#the-blogs-posts) with `sudo systemctl start rdvba-blog.timer`.
 4. Copy [`server/Caddyfile`](server/Caddyfile) to `/etc/caddy/Caddyfile` on the server, replace each `SITE_NAME` in that copy, and run `sudo systemctl reload caddy`. `install.sh` doesn't copy this file: do this step again after each change of it. Its second block sends `www.SITE_NAME` to `SITE_NAME`: in production, give the `www` name a DNS record too, or Caddy can't get its certificate. On staging, which has no `www` name, remove that block.
 5. In the repository's settings, limit the environment to the `main` branch, and give `production` its required reviewer. Only then add the four secrets.
+
+## The blog's posts
+
+The news page shows the recent posts of <https://rubberduckvba.blog>. The site's program asks the blog nothing: `rdvba-blog.timer` runs [`refresh-blog.sh`](server/refresh-blog.sh) each hour, as `rdvba-blog`, which reads the blog's feed and writes the table that the site reads.
+
+- It asks `https://rubberduckvba.blog/feed/` only. It follows no redirect, and takes 60 seconds and 5 MiB at most.
+- The table then holds the posts of the feed. A post is left out when its address is not on the blog, its title is empty or longer than 300 characters, or its date can't be read.
+- A feed that can't be reached, is too large, is broken, has a document type or has no post that can be kept changes nothing.
+
+Its log is `journalctl -u rdvba-blog`, and `sudo systemctl start rdvba-blog.service` runs it at once. It fails until a deployment has made the table.
 
 ## Settings
 

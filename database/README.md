@@ -31,7 +31,7 @@ One mistake can't be undone: a change that ends its own transaction. The script 
 |`rdvba_owner`|The deployment|Owns the database, and the schemas `site` and `pub`|
 |`rdvba_site`|Nothing yet|Can read `pub`. In `site`, only what a change grants|
 |`rdvba_open`|The backend, for public routes|Can read `pub`|
-|`rdvba_blog`|The job that reads the blog's posts|In `site`, only what a change grants|
+|`rdvba_blog`|[The hourly job that reads the blog's posts](../deploy/README.md#the-blogs-posts)|In `site`, only what a change grants|
 
 `site` holds the tables, and `pub` the views that visitors' answers are read from. A view made in `pub` can be read by `rdvba_site` and `rdvba_open` at once. A table or a function of `site` can be used by its owner only, until its change grants a right.
 
@@ -58,4 +58,4 @@ There is no password: PostgreSQL listens on the machine's own socket only, and r
 
 ## Tests
 
-Continuous integration starts PostgreSQL in a container. `tests/set-up-server.sh` does steps 1 and 2 in it. `tests/test-database.sh` does steps 3 and 4, then tries what each user can and can't do. `tests/test-downloads.sh` then runs the release of the site in the same container, adds invented files, and compares the answers of the downloads' routes, field by field, with what [`api.ts`](../frontend/src/api.ts) expects. It all runs in GitHub Actions only.
+Continuous integration starts PostgreSQL in a container. `tests/set-up-server.sh` does steps 1 and 2 in it. `tests/test-database.sh` does steps 3 and 4, then tries what each user can and can't do. `tests/test-database.sh` also runs the [blog's job](../deploy/README.md#the-blogs-posts) on feeds that it makes, with a `curl` of its own, so no test asks the blog. `tests/test-routes.sh` then runs the release of the site in the same container, adds invented files and posts, and compares the answers of the routes that read them, field by field, with what [`api.ts`](../frontend/src/api.ts) expects. It all runs in GitHub Actions only.

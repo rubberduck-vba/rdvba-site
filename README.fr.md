@@ -16,9 +16,9 @@ Ce projet démontre la plateforme RDCore en production, où elle sert un API ASP
 
 ## Ce qui fonctionne
 
-L'interface, en React et TypeScript, écrit chaque page dans un fichier HTML, en français et en anglais. L'accueil, À propos, la FAQ, la feuille de route et Nous joindre ont leurs textes; la confidentialité et les conditions sont des pages provisoires. Les téléchargements et les actualités demandent au backend ce qu'ils affichent. Il n'a pas encore de route pour les actualités : cette page dit donc où chercher ailleurs, comme celle des téléchargements quand elle n'obtient pas de réponse. Le message du site ne s'affiche pas encore : la page a besoin du type du message, que la réponse du backend ne donne pas.
+L'interface, en React et TypeScript, écrit chaque page dans un fichier HTML, en français et en anglais. L'accueil, À propos, la FAQ, la feuille de route et Nous joindre ont leurs textes; la confidentialité et les conditions sont des pages provisoires. Les téléchargements et les actualités demandent au backend ce qu'ils affichent. Quand il n'y a pas de réponse, chacune de ces deux pages dit où chercher ailleurs. Le message du site ne s'affiche pas encore : la page a besoin du type du message, que la réponse du backend ne donne pas.
 
-Le backend répond à sept routes. Aucune ne demande un utilisateur, et seuls les téléchargements demandent la base de données.
+Le backend répond à huit routes. Aucune ne demande un utilisateur, et seuls les téléchargements et les articles du blogue demandent la base de données.
 
 |Route|Réponse|
 |---|---|
@@ -29,6 +29,7 @@ Le backend répond à sept routes. Aucune ne demande un utilisateur, et seuls le
 |`GET /api/admin/sitestatus`|Les interrupteurs du site, avec les textes que les pages montrent pour chacun.|
 |`GET /api/downloads/categories`|Les catégories de fichiers, chacune avec ses versions publiées, tirées de la [base de données](database/README.md). Un 404 quand l'interrupteur des téléchargements est désactivé.|
 |`GET /api/downloads/item/{file}`|Envoie le visiteur à la plus récente version publiée d'un fichier. Un fichier que le site n'offre pas donne un 404.|
+|`GET /api/blog/latest`|Les dix plus récents articles du blogue, du plus récent au plus ancien, chacun avec son titre, son adresse et son moment, tirés de la [base de données](database/README.md) : `{"items":[…]}`. Sans article, la liste est vide.|
 
 Une route est une procédure d'un module de classe, et ce sont des annotations qui en font une. L'essentiel de [`HealthController`](backend/site/HealthController.cls) :
 
@@ -62,6 +63,7 @@ Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
     services.AddScoped ISwitches, DefaultSwitches
     services.AddScoped IPublicDatabase, PublicDatabase
     services.AddScoped IDownloads, SqlDownloads
+    services.AddScoped IPosts, SqlPosts
 End Sub
 ```
 
@@ -84,7 +86,7 @@ Avec Git, PowerShell 7.4 ou plus récent, et le [SDK .NET 11](https://dotnet.mic
 ./tools/Test-Backend.ps1
 ```
 
-Le premier script obtient la plateforme publiée, aux versions que [`Versions.bas`](backend/site/Versions.bas) déclare, dans `.platform`. Le second vérifie la publication des textes des pages, compile le backend, exécute ses tests, et appelle ses routes sur un port local. Ensuite, pour servir le backend vous-même sous Linux (sous Windows, l'hôte est `RDCore.Web.Host.exe`), publiez les textes dans un dossier hors du référentiel, donnez à l'hôte le chemin complet de ce dossier dans `SITE_RELEASE`, dites-lui comment joindre la base de données, et démarrez-le. L'hôte ne démarre pas sans les paramètres de la base de données, mais il démarre quand aucune base de données ne répond : seules les routes des téléchargements donnent alors une erreur.
+Le premier script obtient la plateforme publiée, aux versions que [`Versions.bas`](backend/site/Versions.bas) déclare, dans `.platform`. Le second vérifie la publication des textes des pages, compile le backend, exécute ses tests, et appelle ses routes sur un port local. Ensuite, pour servir le backend vous-même sous Linux (sous Windows, l'hôte est `RDCore.Web.Host.exe`), publiez les textes dans un dossier hors du référentiel, donnez à l'hôte le chemin complet de ce dossier dans `SITE_RELEASE`, dites-lui comment joindre la base de données, et démarrez-le. L'hôte ne démarre pas sans les paramètres de la base de données, mais il démarre quand aucune base de données ne répond : seules les routes qui lisent la base de données donnent alors une erreur.
 
 ```powershell
 ./tools/Publish-Content.ps1 -Destination ../release
