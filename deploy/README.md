@@ -5,7 +5,7 @@ A merge to `main` whose checks are green reaches the staging server by itself. P
 |Path|What it is|
 |---|---|
 |[`deploy.yml`](../.github/workflows/deploy.yml)|The workflow that deploys.|
-|`check-secrets.sh`, `send-release.sh`|Its steps: is there a server, and sending it a release.|
+|`check-secrets.sh`, `check-drafts.sh`, `send-release.sh`|Its steps: is there a server, does the release have a draft, and sending it.|
 |`server/`|What a server needs once: `install.sh` installs the service, the two scripts, and what the deployment's key can do.|
 |`site.env.example`|The settings of the host, by name.|
 |`tests/`|The tests that continuous integration runs, in a container and on a machine that are thrown away.|
@@ -14,7 +14,7 @@ A merge to `main` whose checks are green reaches the staging server by itself. P
 
 1. **Build and Test** checks everything, then [`Publish-Release.ps1`](../tools/Publish-Release.ps1) puts the host, the composed backend, the pages' texts, the database's changes and the front end in one archive. Its name is the run, the attempt and the commit: `51496946255-1-c24fea8f0a1b`.
 2. **Deploy** follows a green run on `main`. It signs a [proof](https://docs.github.com/en/actions/concepts/security/artifact-attestations) that the archive comes from there, and sends both to staging.
-3. **For production,** start Deploy by hand on `main` with the number of the run that put the release on staging, which is in the address of that run's page. It builds nothing, and takes only a release that staging runs or ran, for 90 days.
+3. **For production,** start Deploy by hand on `main` with the number of the run that put the release on staging, which is in the address of that run's page. It builds nothing, and takes only a release that staging runs or ran, for 90 days. It refuses one that has a page marked as a draft: approve the text, remove the mark, and let that reach staging first.
 
 The server then, in this order:
 
