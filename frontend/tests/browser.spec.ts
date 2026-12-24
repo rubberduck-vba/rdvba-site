@@ -78,6 +78,20 @@ test('the theme changes by keyboard, and stays on the next page', async ({ page 
     expect(await theme(page)).toBe(after);
 });
 
+test('the chosen theme is kept after a reload, and the page and the button show it', async ({ page }) => {
+    const shows = async (colours: string, name: string) => {
+        expect(await theme(page)).toBe(colours);
+        await expect(page.getByRole('button', { name: /^Theme/ })).toHaveAccessibleName(name);
+        await expect(page.locator('html')).toHaveCSS('color-scheme', colours === 'dark' ? 'dark' : 'normal');
+    };
+    await page.goto('/about');
+    await shows('light', 'Theme: Light');
+    await page.getByRole('button', { name: 'Theme: Light' }).click();
+    await shows('dark', 'Theme: Dark');
+    await page.reload();
+    await shows('dark', 'Theme: Dark');
+});
+
 test('the language link goes to the same page, by keyboard', async ({ page }) => {
     await page.goto('/a-propos');
     await page.getByRole('link', { name: 'English' }).focus();
