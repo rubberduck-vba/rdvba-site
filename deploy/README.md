@@ -1,6 +1,6 @@
 # Deployment
 
-A merge to `main` whose checks are green reaches the staging server by itself. Production takes the same archive when someone starts it and its reviewer approves.
+A merge to `main` whose checks are green reaches the staging server by itself, when there is one. Production takes the same archive when someone starts it and its reviewer approves.
 
 |Path|What it is|
 |---|---|
@@ -14,8 +14,8 @@ A merge to `main` whose checks are green reaches the staging server by itself. P
 ## From a merge to the site
 
 1. **Build and Test** checks everything, then [`Publish-Release.ps1`](../tools/Publish-Release.ps1) puts the host and its settings, the composed backend, the pages' texts, the database's changes and the front end in one archive. Its name is the run, the attempt and the commit: `51496946255-1-c24fea8f0a1b`.
-2. **Deploy** follows a green run on `main`. It signs a [proof](https://docs.github.com/en/actions/concepts/security/artifact-attestations) that the archive comes from there, and sends both to staging.
-3. **For production,** start Deploy by hand on `main` with the number of the run that put the release on staging, which is in the address of that run's page. It builds nothing, and takes only a release that staging runs or ran, for 90 days. It refuses one that has a page marked as a draft: approve the text, remove the mark, and let that reach staging first.
+2. **Deploy** follows a green run on `main`. It signs a [proof](https://docs.github.com/en/actions/concepts/security/artifact-attestations) that the archive comes from there, and sends both to staging. When staging has no server, the release is offered to production all the same, and the run's summary says that it wasn't tried.
+3. **For production,** start Deploy by hand on `main` with the number of the run that offered the release, which is in the address of that run's page. It builds nothing, and takes only a release that such a run offered, for 90 days: when staging has a server, that is one that it runs or ran. Its summary says whether staging ran the release. It refuses one that has a page marked as a draft: approve the text, remove the mark, and let that be offered in its turn.
 
 The server then, in this order:
 
@@ -35,7 +35,7 @@ The last five releases stay. A failure before step 6 leaves the site as it was. 
 
 ## Secrets
 
-Each of the two environments of the repository, `staging` and `production`, has its own four. Without them nothing is deployed: the workflow says so, and doesn't fail.
+Each of the two environments of the repository, `staging` and `production`, has its own four. Without them nothing is deployed there: the workflow says so, and doesn't fail. As soon as `staging` has its four, a release that fails there is no longer offered to production.
 
 |Secret|What it is|
 |---|---|
@@ -46,7 +46,7 @@ Each of the two environments of the repository, `staging` and `production`, has 
 
 Both environments accept the `main` branch only, and `production` has a required reviewer.
 
-**The key opens no command line.** Whoever has it can only ask for a deployment, and the server checks the proof itself, so it takes nothing but a release that this workflow signed on `main`. The proof doesn't say that production's reviewer approved: whoever has production's key can deploy there a release that was only sent to staging.
+**The key opens no command line.** Whoever has it can only ask for a deployment, and the server checks the proof itself, so it takes nothing but a release that this workflow signed on `main`. The proof doesn't say that production's reviewer approved: whoever has production's key can deploy there any release that the workflow signed.
 
 **A secret of the site itself** goes the same way, on SSH's input, to `/etc/rdvba/secrets.env`, which only root can read. There is none yet. To add one, put its name in `names` in [`rdvba-release.sh`](server/rdvba-release.sh) and in `settings` in [`send-release.sh`](send-release.sh), and its value in the workflow's `Deploy` steps, from the environment's secret. Run `install.sh` on the servers again too: until then, they refuse the new name and the deployment fails. A value has letters, digits and `+/=_.~:@-` only.
 
