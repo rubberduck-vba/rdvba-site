@@ -337,7 +337,7 @@ home=https://rubberduckvba.blog
 # refreshes <what> <number of posts kept> <the table's rows expected>
 refreshes() {
     local found
-    if found=$(refresh) && [[ $found == *"posts: $2."* ]]; then passed "$1"; else failed "$1" "$found"; fi
+    if found=$(refresh) && [[ $found == *"posts kept: $2."* ]]; then passed "$1"; else failed "$1" "$found"; fi
     allowed rdvba_owner "$1: the table" "$3" "$posts"
 }
 

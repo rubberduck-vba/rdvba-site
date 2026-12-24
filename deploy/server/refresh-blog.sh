@@ -70,4 +70,4 @@ SQL
 ) || fail 'the feed could not be read, or the database could not be written.'
 [[ $count != 0 ]] || fail 'the feed has no post that can be kept.'
 
-echo "refresh-blog: the feed's posts: $count."
+echo "refresh-blog: posts kept: $count."
