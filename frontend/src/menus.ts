@@ -1,7 +1,7 @@
 const openMenus = () => document.querySelectorAll<HTMLDetailsElement>('details[data-menu][open]');
 
 /** Closes an open menu on Escape, on a click elsewhere, and when the focus leaves it. */
-export function closeMenus() {
+export function listenForMenus() {
     const closeOthers = (event: Event) => {
         for (const menu of openMenus()) {
             if (!(event.target instanceof Node && menu.contains(event.target))) menu.open = false;

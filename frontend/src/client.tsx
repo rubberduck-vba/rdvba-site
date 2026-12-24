@@ -2,9 +2,9 @@ import './styles/site.css';
 import { hydrateRoot } from 'react-dom/client';
 import { LanguageContext } from './language.ts';
 import { liveParts } from './live.ts';
-import { closeMenus } from './menus.ts';
+import { listenForMenus } from './menus.ts';
 
-closeMenus();
+listenForMenus();
 
 const language = document.documentElement.lang === 'en' ? 'en' : 'fr';
 for (const [name, Part] of Object.entries(liveParts)) {
