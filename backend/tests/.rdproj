@@ -5,17 +5,20 @@
     "Name": "SiteTests",
     "References": [
       { "Name": "Site", "IsProject": true },
+      "RDWeb",
       "RDTest"
     ],
     "Modules": [
       "AboutControllerTests.bas",
-      "ContentFilesTests.bas",
+      "ContentControllerTests.bas",
       "DefaultSwitchesTests.bas",
       "FakeClock.cls",
       "FakeContentStore.cls",
+      "FakePages.cls",
       "FakeSwitches.cls",
       "HealthControllerTests.bas",
       "PagesTests.bas",
+      "PublishedPagesTests.bas",
       "SiteControllerTests.bas",
       "SiteMessagesTests.bas",
       "SiteOptionsTests.bas"

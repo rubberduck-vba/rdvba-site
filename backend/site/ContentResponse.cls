@@ -13,7 +13,5 @@ Attribute VB_Description = "The JSON object GET /api/content/{page}/{lang} answe
 '@Exposed
 Option Explicit
 
-' the page's file has its version too, which this answer leaves out: a key that names no member is ignored.
-
 '@VariableDescription("The page's text, as HTML.")
 Public content As String
