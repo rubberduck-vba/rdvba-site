@@ -1,0 +1,56 @@
+[Unit]
+Description=The site
+After=network-online.target postgresql.service
+Wants=network-online.target
+# before the first deployment there is nothing to run.
+ConditionPathExists=/srv/rdvba/current/host/RDCore.Web.Host
+
+[Service]
+User=rdvba-web
+Group=rdvba-web
+WorkingDirectory=/srv/rdvba/current
+# the host starts its own file again for some calls, so it is started by that file, and not through dotnet.
+ExecStart=/srv/rdvba/current/host/RDCore.Web.Host
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
+Environment=RDWeb__Composition=/srv/rdvba/current/site/Site.rdcomposition
+Environment=SITE_RELEASE=/srv/rdvba/current
+Environment=TZ=UTC
+Environment=DOTNET_EnableDiagnostics=0
+# a value in these files wins over the ones above. systemd reads them as root, and gives the service the values only.
+EnvironmentFile=/etc/rdvba/site.env
+EnvironmentFile=-/etc/rdvba/secrets.env
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+MemoryMax=1536M
+
+# the service writes in /var/lib/rdvba, and nowhere else.
+StateDirectory=rdvba
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+ProtectProc=invisible
+ProtectClock=true
+ProtectHostname=true
+ProtectControlGroups=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# MemoryDenyWriteExecute stays out: .NET compiles while it runs.
+
+[Install]
+WantedBy=multi-user.target
