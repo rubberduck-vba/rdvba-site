@@ -13,7 +13,6 @@
       "Dates.bas",
       "HealthController.cls",
       "Messages.bas",
-      "MessageWindow.cls",
       "Pages.bas",
       "SiteController.cls",
       "SiteStatusResponse.cls",
