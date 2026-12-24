@@ -80,7 +80,7 @@ The settings that are the same on every server are in [`appsettings.json`](appse
 
 An environment variable wins over the file, so a name in `/etc/rdvba/site.env`, such as `RDWeb__Pool__RequestTimeout`, replaces the file's value on that server.
 
-[`site.env.example`](site.env.example) names the settings of the host that serves the backend, with no values. A setting is an environment variable of the host's process. Leave out the ones you don't need: the host has a default for each, except the program it serves and `SITE_RELEASE`. Always give `AllowedHosts`: its default is any name.
+[`site.env.example`](site.env.example) names the settings of the host that serves the backend, with no values. A setting is an environment variable of the host's process. Leave out the ones you don't need: the host has a default for each, except the program it serves, `SITE_RELEASE` and the database. Always give `AllowedHosts`: its default is any name.
 
 On a server, [`rdvba-site.service`](server/rdvba-site.service) gives `ASPNETCORE_URLS`, `RDWeb__Composition`, `SITE_RELEASE` and `TZ`, and `/etc/rdvba/site.env` the others. A name in that file wins over the service's, even with no value.
 

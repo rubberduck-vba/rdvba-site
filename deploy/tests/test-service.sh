@@ -57,7 +57,46 @@ same 'another name is refused' '400' "$(get /api/health other.example | grep -oE
 pages=("$folder"/content/fr/*.json)
 answer=$(get "/api/content/$(basename "${pages[0]}" .json)/fr")
 same "a page's text is read from the release" '200' "${answer##* }"
-if [[ -d $folder/wwwroot ]]; then same 'the front end is served' '200' "$(get /index.html | grep -oE '[0-9]+$')"; fi
+
+# ask <path> <curl options...>: the status of the answer. Its headers and its body stay in files.
+ask() {
+    curl --silent --max-time 30 --header 'Host: site.example' --dump-header "$RUNNER_TEMP/headers" --output "$RUNNER_TEMP/body" \
+        --write-out '%{http_code}' "${@:2}" "$address$1"
+}
+# header <name>: its value in the last answer, or nothing
+header() {
+    sed --quiet "s/^$1: //Ip" "$RUNNER_TEMP/headers" | tr -d '\r'
+}
+# shows <what> <file of the front end>: the last answer's body is that file
+shows() {
+    cmp --silent "$folder/wwwroot/$2" "$RUNNER_TEMP/body" || { echo "FAILED  $1"; exit 1; }
+    echo "ok      $1"
+}
+# sends <what>: the last answer has each header of the host's settings
+sends() {
+    local name value count=0
+    while IFS=$'\t' read -r name value; do
+        same "$1 has $name" "$value" "$(header "$name")"
+        count=$((count + 1))
+    done < <(jq -r '.RDWeb.ResponseHeaders | to_entries[] | [.key, .value] | @tsv' "$folder/appsettings.json")
+    [[ $count -gt 0 ]] || { echo "FAILED  no header was read from the settings"; exit 1; }
+}
+
+same 'an address finds its page' '200' "$(ask /about)"
+same 'with no redirect' '' "$(header Location)"
+shows 'and it is the page' about.html
+same 'a page is asked for again each time' 'no-cache' "$(header Cache-Control)"
+sends 'a page'
+same 'a route answers' '200' "$(ask /api/health)"
+sends 'a route'
+same 'an unknown address is not found, for a browser' '404' "$(ask /no-such-page --header 'Accept: text/html')"
+shows "and it shows the site's page" 404.html
+sends 'the 404'
+same 'an unknown address is not found, for a script' '404' "$(ask /no-such-page --header 'Accept: application/json')"
+same 'with problem details' 'application/problem+json' "$(header Content-Type | cut -d';' -f1)"
+hashed=("$folder"/wwwroot/assets/*.js)
+same 'a hashed file is served' '200' "$(ask "/assets/$(basename "${hashed[0]}")")"
+same 'and kept for a year' 'max-age=31536000, immutable' "$(header Cache-Control)"
 
 process=$(systemctl show --property=MainPID --value rdvba-site)
 same 'the service is rdvba-web' 'rdvba-web' "$(stat --format=%U "/proc/$process")"
