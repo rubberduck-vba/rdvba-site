@@ -41,7 +41,7 @@ Public Function Health() As String
 End Function
 ```
 
-[`Program.Run`](backend/site/Program.bas) says what the backend is made of. The host runs it once, when it starts:
+[`Program.Run`](backend/site/Program.bas) says what the backend is made of. The host runs it once, when it starts. It checks the settings first, and with a wrong one the host doesn't start:
 
 ```vb
 Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)

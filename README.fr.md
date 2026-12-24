@@ -41,7 +41,7 @@ Public Function Health() As String
 End Function
 ```
 
-[`Program.Run`](backend/site/Program.bas) dit de quoi le backend est fait. L'hôte l'exécute une fois, à son démarrage :
+[`Program.Run`](backend/site/Program.bas) dit de quoi le backend est fait. L'hôte l'exécute une fois, à son démarrage. La procédure vérifie d'abord les paramètres, et l'hôte ne démarre pas si l'un d'eux est mauvais :
 
 ```vb
 Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
