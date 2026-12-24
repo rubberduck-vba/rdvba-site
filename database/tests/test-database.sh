@@ -334,7 +334,7 @@ feed() {
 posts="SELECT url || ' ' || to_char(posted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') || ' ' || title FROM site.blog_post ORDER BY url"
 home=https://rubberduckvba.blog
 
-# refreshes <what> <posts that the feed has> <the table's rows expected>
+# refreshes <what> <number of posts kept> <the table's rows expected>
 refreshes() {
     local found
     if found=$(refresh) && [[ $found == *"posts: $2."* ]]; then passed "$1"; else failed "$1" "$found"; fi

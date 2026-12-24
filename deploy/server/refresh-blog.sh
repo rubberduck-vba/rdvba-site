@@ -30,7 +30,7 @@ status=$(curl --disable --silent --show-error --proto '=https' --max-time 60 --m
 [[ $(stat --format=%s -- "$FEED_FILE") -le $limit ]] || fail 'the feed is too large.'
 [[ -s $FEED_FILE ]] || fail 'the feed is empty.'
 
-# one statement, so the posts change all at once or not at all. It gives the number of posts that the feed had.
+# one statement, so the posts change all at once or not at all. It gives the number of posts that the table keeps from the feed.
 count=$(psql --no-psqlrc --no-password --quiet --no-align --tuples-only --set=ON_ERROR_STOP=1 --file=- <<'SQL'
 \set feed `cat "$FEED_FILE"`
 WITH given (body) AS (
