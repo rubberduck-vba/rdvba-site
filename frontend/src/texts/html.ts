@@ -1,6 +1,6 @@
 import type { Language } from '../../pages.ts';
 
-export type HtmlName = 'about' | 'contact' | 'faq' | 'features' | 'legacy-features' | 'roadmap';
+export type HtmlName = 'about' | 'contact' | 'faq' | 'features' | 'legacy-features' | 'privacy' | 'roadmap' | 'terms';
 
 const files = import.meta.glob<string>('./*.html', { eager: true, query: '?raw', import: 'default' });
 

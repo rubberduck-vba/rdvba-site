@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { fileOf, languages, pageNamed, pages } from '../pages.ts';
 import { site } from '../src/company.ts';
-import { policyProblems, tagsOf } from '../src/policy.ts';
+import { draftsIn } from '../src/drafts.ts';
+import { picturesOf, policyProblems, tagsOf } from '../src/policy.ts';
 
 const folder = join(import.meta.dirname, '../dist');
 const files = new Map(readdirSync(folder, { recursive: true, withFileTypes: true })
@@ -16,10 +17,6 @@ const files = new Map(readdirSync(folder, { recursive: true, withFileTypes: true
 const htmlFiles = [...files].filter(([name]) => name.endsWith('.html')).map(([name, bytes]) => ({ name, html: bytes.toString('utf8') }));
 
 const own = (address: string | undefined) => address !== undefined && /^\/(?!\/)/.test(address);
-
-/** The files an image can load: its src, and those of its srcset. */
-const picturesOf = (attributes: ReadonlyMap<string, string>) =>
-    [attributes.get('src'), ...(attributes.get('srcset')?.split(',').map(entry => entry.trim().split(/\s+/)[0]) ?? [])];
 
 /** The file an address of the site gives, or undefined. */
 function resolve(address: string): string | undefined {
@@ -54,15 +51,15 @@ test('each address tells search engines what it is, and where its other language
                 assert.ok(meta('description'), `${address} has no description`);
                 assert.equal(link('canonical'), site + page.addresses[language][0], address);
                 for (const each of languages) assert.equal(link('alternate', each), site + page.addresses[each][0], address);
-                assert.equal(meta('robots'), page.unlisted ? 'noindex' : undefined, address);
+                assert.equal(meta('robots'), undefined, address);
                 assert.ok(resolve(meta('og:image')!.slice(site.length)), `${address} has no preview image`);
             }
         }
     }
 });
 
-test('the site map has the main address of each listed page, and robots.txt gives its address', () => {
-    const listed = pages.filter(page => !page.unlisted).flatMap(page => languages.map(language => site + page.addresses[language][0]));
+test('the site map has the main address of each page, and robots.txt gives its address', () => {
+    const listed = pages.flatMap(page => languages.map(language => site + page.addresses[language][0]));
     const map = files.get('sitemap.xml')!.toString('utf8');
     assert.deepEqual([...map.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]).sort(), listed.sort());
     assert.match(files.get('robots.txt')!.toString('utf8'), new RegExp(`^Sitemap: ${site}/sitemap\\.xml\r?$`, 'm'));
@@ -86,6 +83,25 @@ test('each page has one main title, and skips no level of heading', () => {
         const levels = tagsOf(html).flatMap(tag => /^h[1-6]$/.test(tag.name) ? [Number(tag.name[1])] : []);
         assert.equal(levels.filter(level => level === 1).length, 1, name);
         levels.forEach((level, index) => assert.ok(level <= (levels[index - 1] ?? 0) + 1, `${name}: h${level} after h${levels[index - 1]}`));
+    }
+});
+
+test('a page whose text is a draft has the mark that a production build looks for', () => {
+    const folder = join(import.meta.dirname, '../src/texts');
+    const texts = new Map(readdirSync(folder).map(name => [name, readFileSync(join(folder, name), 'utf8')]));
+    const drafts = draftsIn(new Map(htmlFiles.map(({ name, html }) => [name, html])));
+    for (const name of ['privacy', 'terms'] as const) {
+        for (const language of languages) {
+            const isDraft = draftsIn(texts).includes(`${name}.${language}.html`);
+            for (const address of pageNamed(name).addresses[language]) assert.equal(drafts.includes(fileOf(address)), isDraft, address);
+        }
+    }
+});
+
+test('no page leads to an account or to the shop, or promises one', () => {
+    for (const { name, html } of htmlFiles) {
+        assert.doesNotMatch(html, /href="\/(?:profile?|signin|marche|marketplace)\b/, name);
+        assert.doesNotMatch(html, /\b(?:boutique|shop|sign in|se connecter|coming soon|bientôt)\b/i, name);
     }
 });
 

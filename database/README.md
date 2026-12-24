@@ -6,6 +6,7 @@ The site's PostgreSQL database: its changes, as numbered SQL files, the script t
 |---|---|
 |`0001-create-schemas.sql` and the files after it|The changes.|
 |`apply-database.sh`|Applies the changes that the database doesn't have yet.|
+|`scripts/`|Templates that add or correct a row by hand.|
 |`server/`|What a new server needs once: the database, its users and PostgreSQL's settings.|
 |`tests/`|The test that continuous integration runs on a new server.|
 
@@ -21,6 +22,8 @@ The site's PostgreSQL database: its changes, as numbered SQL files, the script t
 
 `./database/apply-database.sh` takes a lock, checks every file, then applies the new ones. The table `site.schema_change` has a line for each: its number, name, SHA-256 and time. The first error undoes the change it is in and ends the script. The changes before it stay, and the next run continues from there.
 
+One mistake can't be undone: a change that ends its own transaction. The script refuses the usual ways before it runs anything. It can't refuse a line that is only `END;`, because a PL/pgSQL function has one too, so it compares the transaction's number before and after each file. When the number differs, the script stops with a message that names the file. The database can then hold all of that change or a part of it, with no line in `site.schema_change`, and no later change is applied. If a line after the `END;` fails first, the script stops at that error, and shows it instead. In both cases, remove what it left, correct the file, then run the script again.
+
 ## Users
 
 |User|Used by|Rights|
@@ -33,6 +36,16 @@ The site's PostgreSQL database: its changes, as numbered SQL files, the script t
 `site` holds the tables, and `pub` the views that visitors' answers are read from. A view made in `pub` can be read by `rdvba_site` and `rdvba_open` at once. A table or a function of `site` can be used by its owner only, until its change grants a right.
 
 **A change that grants a right adds its line to [`tests/rights.txt`](tests/rights.txt).** The test compares that file with every right the three users have.
+
+## Adding a version of a file
+
+`scripts/download.sql` adds one version of a file to the downloads, or corrects it. Fill a copy outside the repository, then run it on the server as `rdvba-deploy`:
+
+```bash
+psql -X -U rdvba_owner -d rdvba -f - < download.sql
+```
+
+It prints `added` or `corrected`, then every version of that file: its date, whether it is published, and whether it is the newest published one (`is_the_link`). The same copy run twice gives the same row. An error, such as an unknown category, a title missing in one language or an address elsewhere than on GitHub and the site, leaves the database as it was.
 
 ## Setting up a server
 

@@ -59,6 +59,18 @@ refused() {
     fi
 }
 
+# breaks_rule <what> <the error's code> <sql>: the owner's change to a row is refused by a rule of the table
+breaks_rule() {
+    local found
+    if found=$(query rdvba_owner "$3"); then
+        failed "a rule refuses $1" "it was allowed: $found"
+    elif [[ $found == *"ERROR:  $2"* ]]; then
+        passed "a rule refuses $1"
+    else
+        failed "a rule refuses $1" "$found"
+    fi
+}
+
 # no_way_in <system user> <the refusal expected> <psql's options...>
 no_way_in() {
     local found
@@ -182,6 +194,104 @@ for user in rdvba_open rdvba_site rdvba_blog; do
     refused "$user" 'become the owner' 'SET ROLE rdvba_owner'
 done
 
+# --- the downloads
+
+# invented rows: a tool with two published versions and a draft of the next, and a category that has only a draft
+query rdvba_owner "
+    INSERT INTO site.download_category (key, title_en, title_fr, description_en, description_fr, position) VALUES
+        ('invented-tools', 'Tools', 'Outils', 'Invented.', 'Inventés.', 1),
+        ('invented-drafts', 'Drafts', 'Brouillons', 'Invented.', 'Inventés.', 2);
+    INSERT INTO site.download (category_id, title_en, title_fr, description_en, description_fr, version, url, file_name, size_bytes, sha256, is_published)
+    SELECT category.id, 'Tool', 'Outil', 'Invented.', 'Inventé.', given.version, given.url, given.file_name, given.size_bytes, given.sha256, given.is_published
+    FROM (VALUES
+        ('invented-tools', '1.0', 'https://github.com/invented/tool/releases/download/v1/tool.zip', 'tool.zip', 1000, repeat('a1', 32), true),
+        ('invented-tools', '2.0', 'https://rubberduckvba.ca/invented/tool.zip', 'tool.zip', 2000, repeat('b2', 32), true),
+        ('invented-tools', '3.0', 'https://github.com/invented/tool/releases/download/v3/tool.zip', 'tool.zip', NULL, NULL, false),
+        ('invented-drafts', '0.1', 'https://github.com/invented/other/releases/download/v0/other.zip', 'other.zip', NULL, NULL, false)
+    ) AS given (key, version, url, file_name, size_bytes, sha256, is_published)
+    JOIN site.download_category AS category USING (key)
+    ORDER BY given.version;"
+
+for user in rdvba_open rdvba_site; do
+    allowed "$user" 'reads the published downloads, and no draft' $'tool.zip 1.0\ntool.zip 2.0' "SELECT file_name || ' ' || version FROM pub.download ORDER BY version"
+    allowed "$user" 'reads the categories, and none that has only drafts' 'invented-tools' 'SELECT key FROM pub.download_category'
+done
+for user in rdvba_open rdvba_site rdvba_blog; do
+    refused "$user" 'read the table of downloads' 'SELECT version FROM site.download'
+    refused "$user" 'read the table of categories' 'SELECT key FROM site.download_category'
+    refused "$user" 'edit a download' "UPDATE pub.download SET url = 'https://github.com/invented/changed'"
+    refused "$user" 'delete a download' 'DELETE FROM pub.download'
+    refused "$user" 'edit a category' "UPDATE pub.download_category SET title_en = 'Changed'"
+    refused "$user" 'delete a category' 'DELETE FROM pub.download_category'
+done
+refused rdvba_blog 'read the published downloads' 'SELECT version FROM pub.download'
+refused rdvba_blog 'read the categories' 'SELECT key FROM pub.download_category'
+
+# each one changes a row that follows every rule, so only the rule it names can refuse it
+breaks_rule 'an address that only looks like GitHub' 23514 "UPDATE site.download SET url = 'https://github.com@elsewhere.example/tool.zip' WHERE version = '1.0'"
+breaks_rule 'an address without https' 23514 "UPDATE site.download SET url = 'http://github.com/invented/tool.zip' WHERE version = '1.0'"
+breaks_rule 'a file name with a folder' 23514 "UPDATE site.download SET file_name = '../tool.zip' WHERE version = '1.0'"
+breaks_rule 'an empty file' 23514 "UPDATE site.download SET size_bytes = 0 WHERE version = '1.0'"
+breaks_rule 'a checksum that is not a SHA-256' 23514 "UPDATE site.download SET sha256 = 'a1' WHERE version = '1.0'"
+breaks_rule 'a published download without its size' 23514 "UPDATE site.download SET size_bytes = NULL WHERE version = '1.0'"
+breaks_rule 'a published download without its checksum' 23514 "UPDATE site.download SET sha256 = NULL WHERE version = '1.0'"
+breaks_rule 'to publish a draft that has neither' 23514 "UPDATE site.download SET is_published = true WHERE version = '3.0'"
+breaks_rule 'a version of a file added twice' 23505 "UPDATE site.download SET version = '2.0' WHERE version = '1.0'"
+breaks_rule 'a download with no French title' 23514 "UPDATE site.download SET title_fr = ' ' WHERE version = '1.0'"
+breaks_rule 'a description in English only' 23514 "UPDATE site.download SET description_en = 'Invented', description_fr = '' WHERE version = '1.0'"
+allowed rdvba_owner 'can leave a description out, in both languages' '3.0' "UPDATE site.download SET description_en = '', description_fr = '' WHERE version = '3.0' RETURNING version"
+breaks_rule 'an empty version' 23514 "UPDATE site.download SET version = '' WHERE version = '1.0'"
+breaks_rule 'a category with no English title' 23514 "UPDATE site.download_category SET title_en = '' WHERE key = 'invented-tools'"
+breaks_rule 'a category described in French only' 23514 "UPDATE site.download_category SET description_en = '', description_fr = 'Inventé' WHERE key = 'invented-tools'"
+breaks_rule 'a key with a space' 23514 "UPDATE site.download_category SET key = 'invented tools' WHERE key = 'invented-tools'"
+breaks_rule 'a key used twice' 23505 "UPDATE site.download_category SET key = 'invented-tools' WHERE key = 'invented-drafts'"
+breaks_rule 'to delete a category that has downloads' 23503 "DELETE FROM site.download_category WHERE key = 'invented-tools'"
+
+# scripts/download.sql, as the README says to run it. fill <template's name> <value>: a copy keeps the last value given
+cp "$source/scripts/download.sql" filled.sql
+fill() {
+    grep -q "^\\\\set $1 " filled.sql || { echo "test-database: the template has no $1." >&2; exit 1; }
+    sed -i "s|^\\\\set $1 .*|\\\\set $1 '$2'|" filled.sql
+}
+run_script() {
+    as rdvba-deploy psql -X -U rdvba_owner -d rdvba --no-align --tuples-only -f - <"$1" 2>&1
+}
+downloads="SELECT download FROM site.download ORDER BY id"
+
+query rdvba_owner "$downloads" >before.txt
+for refused_script in "$source/scripts/download.sql" filled.sql; do
+    if found=$(run_script "$refused_script"); then failed 'the script refuses a template left unfilled, or an unknown category' "$found"
+    elif [[ $found == *'violates'* ]]; then passed 'the script refuses a template left unfilled, or an unknown category'
+    else failed 'the script refuses a template left unfilled, or an unknown category' "$found"; fi
+    fill file_name tool.zip
+    fill version 4.0
+    fill released_on 2026-01-31
+    fill url https://github.com/invented/tool/releases/download/v4/tool.zip
+    fill size_bytes 4000
+    fill sha256 "$(printf 'c3%.0s' {1..32})"
+    fill title_en Tool
+    fill title_fr "L''outil"
+    fill description_en Invented.
+    fill description_fr Inventé.
+done
+if found=$(diff before.txt <(query rdvba_owner "$downloads")); then passed 'and changes nothing'; else failed 'and changes nothing' "$found"; fi
+
+fill category invented-tools
+found=$(run_script filled.sql) || true
+if [[ $found == *'added|tool.zip|4.0'*'4.0|2026-01-31|t|t'*'2.0||t|f'* ]]; then passed 'the script adds a version, and says which one the address gives'; else failed 'the script adds a version, and says which one the address gives' "$found"; fi
+query rdvba_owner "$downloads" >added.txt
+if found=$(diff before.txt <(grep -v ',4.0,' added.txt)); then passed 'and changes no other row'; else failed 'and changes no other row' "$found"; fi
+allowed rdvba_open 'reads the version that the script added' "L'outil" "SELECT title_fr FROM pub.download WHERE version = '4.0'"
+
+found=$(run_script filled.sql) || true
+if [[ $found == *'corrected|tool.zip|4.0'* ]]; then passed 'the script runs again'; else failed 'the script runs again' "$found"; fi
+if found=$(diff added.txt <(query rdvba_owner "$downloads")); then passed 'and gives the same row'; else failed 'and gives the same row' "$found"; fi
+
+fill published no
+found=$(run_script filled.sql) || true
+if [[ $found == *'4.0|2026-01-31|f|f'*'2.0||t|t'* ]]; then passed 'the script withdraws a version'; else failed 'the script withdraws a version' "$found"; fi
+allowed rdvba_open 'no longer reads it' '0' "SELECT count(*) FROM pub.download WHERE version = '4.0'"
+
 # --- the log
 
 # the error quotes the row to the one who sent it, and the log doesn't
@@ -213,6 +323,7 @@ first=$(printf '%04d' $((count + 1)))
 second=$(printf '%04d' $((count + 2)))
 third=$(printf '%04d' $((count + 3)))
 fourth=$(printf '%04d' $((count + 4)))
+fifth=$(printf '%04d' $((count + 5)))
 lines='SELECT count(*) FROM site.schema_change'
 
 echo 'CREATE TABLE site.test_first (id integer);' >"next/$first-first.sql"
@@ -259,6 +370,22 @@ cp -r next ending
 printf '%s\n' 'CREATE TABLE site.test_fourth (id integer);' 'COMMIT;' 'SELECT 1 / 0;' >"ending/$fourth-fourth.sql"
 refuses 'a change that ends its transaction is refused' "doesn't begin or end a transaction" "$work/ending"
 
+# END; is also how a function's body ends, so this one is noticed once it has run: what it did is there, and nothing after it
+cp -r next ended
+printf '%s\n' 'CREATE TABLE site.test_ended (id integer);' 'END;' >"ended/$fourth-ended.sql"
+echo 'CREATE TABLE site.test_after (id integer);' >"ended/$fifth-after.sql"
+if found=$(apply "$work/ended" 2>&1); then
+    failed 'a change that ended its transaction fails the script' "it was applied: $found"
+elif [[ $found == *"$fourth-ended.sql ended its own transaction"* ]]; then
+    passed 'a change that ended its transaction fails the script'
+else
+    failed 'a change that ended its transaction fails the script' "$found"
+fi
+allowed rdvba_owner 'what it did before its end stays, as the message says' 't' "SELECT to_regclass('site.test_ended') IS NOT NULL"
+allowed rdvba_owner 'the change after it is not applied' 't' "SELECT to_regclass('site.test_after') IS NULL"
+allowed rdvba_owner 'neither has a line' "$((count + 3))" "$lines"
+query rdvba_owner 'DROP TABLE IF EXISTS site.test_ended, site.test_after'
+
 snapshot >before.sql
 applies 'the previous release, with fewer changes, is accepted' "$work/database"
 same_as_before 'the previous release changes nothing' before.sql
@@ -279,6 +406,16 @@ apply "$work/next" >two.txt 2>&1 &
 two=$!
 if wait "$one" && wait "$two"; then passed 'two runs at once both succeed'; else failed 'two runs at once both succeed' "$(cat one.txt two.txt)"; fi
 allowed rdvba_owner 'and the change was applied once' "$((count + 4))" "$lines"
+
+cat >"next/$fifth-function.sql" <<'SQL'
+CREATE FUNCTION site.test_twice(given integer) RETURNS integer LANGUAGE plpgsql AS $$
+BEGIN
+    RETURN given * 2;
+END;
+$$;
+SQL
+applies 'a change with a PL/pgSQL function is applied' "$work/next"
+allowed rdvba_owner 'and the function runs' '42' 'SELECT site.test_twice(21)'
 
 # --- the end
 

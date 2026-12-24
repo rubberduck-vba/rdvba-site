@@ -9,6 +9,12 @@ const prefer = (page: Page, key: string, value: string) =>
 
 const theme = (page: Page) => page.locator('html').getAttribute('data-bs-theme');
 
+/** The menu of the header, by what opens it and one of its links. */
+const menuOf = (page: Page) => {
+    const menu = page.locator('details[data-menu]');
+    return { summary: menu.locator('summary'), link: menu.getByRole('link', { name: pageNamed('roadmap').title.en }) };
+};
+
 /** Opens the texts that unfold, so that they are checked too. */
 const unfold = (page: Page) =>
     page.evaluate(() => { for (const fold of document.querySelectorAll<HTMLDetailsElement>('main details')) fold.open = true; });
@@ -23,7 +29,7 @@ for (const colours of ['light', 'dark']) {
                 page.on('pageerror', error => errors.push(String(error)));
                 await prefer(page, 'theme', colours);
 
-                await page.goto(address);
+                await page.goto(address, { waitUntil: 'networkidle' });
 
                 expect(await theme(page)).toBe(colours);
                 await unfold(page);
@@ -39,7 +45,7 @@ test('no page is wider than a phone', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     for (const listed of pages) {
         for (const language of languages) {
-            await page.goto(listed.addresses[language][0]);
+            await page.goto(listed.addresses[language][0], { waitUntil: 'networkidle' });
             await unfold(page);
             expect(await page.evaluate(() => document.documentElement.scrollWidth), page.url()).toBeLessThanOrEqual(375);
         }
@@ -56,8 +62,7 @@ test('an unknown address is a 404 with a page', async ({ page }) => {
 
 test('the menu opens, closes on Escape and gives the focus back, by keyboard', async ({ page }) => {
     await page.goto('/about');
-    const summary = page.locator('details[data-menu] > summary');
-    const link = page.locator('details[data-menu]').getByRole('link', { name: pageNamed('roadmap').title.en });
+    const { summary, link } = menuOf(page);
     await summary.focus();
     await page.keyboard.press('Enter');
     await expect(link).toBeVisible();
@@ -69,8 +74,8 @@ test('the menu opens, closes on Escape and gives the focus back, by keyboard', a
 
 test('the menu closes on a click elsewhere', async ({ page }) => {
     await page.goto('/about');
-    const link = page.locator('details[data-menu]').getByRole('link', { name: pageNamed('roadmap').title.en });
-    await page.locator('details[data-menu] > summary').click();
+    const { summary, link } = menuOf(page);
+    await summary.click();
     await expect(link).toBeVisible();
     await page.getByRole('heading', { level: 1 }).click();
     await expect(link).toBeHidden();
@@ -78,8 +83,8 @@ test('the menu closes on a click elsewhere', async ({ page }) => {
 
 test('the menu closes when the focus leaves it', async ({ page }) => {
     await page.goto('/about');
-    const link = page.locator('details[data-menu]').getByRole('link', { name: pageNamed('roadmap').title.en });
-    await page.locator('details[data-menu] > summary').focus();
+    const { summary, link } = menuOf(page);
+    await summary.focus();
     await page.keyboard.press('Enter');
     await expect(link).toBeVisible();
     await page.keyboard.press('Shift+Tab');
@@ -157,10 +162,10 @@ test.describe('without scripts', () => {
 
     test('the narrow header and its menu open', async ({ page }) => {
         await page.goto('/about');
-        const link = page.locator('header').getByRole('link', { name: pageNamed('roadmap').title.en });
+        const { summary, link } = menuOf(page);
         await expect(link).toBeHidden();
         await page.locator('.nav-fold > summary').click();
-        await page.locator('details[data-menu] > summary').click();
+        await summary.click();
         await expect(link).toBeVisible();
     });
 });

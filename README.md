@@ -16,7 +16,7 @@ This project demonstrates the RDCore platform running in production; it serves a
 
 ## What works
 
-The front end, in React and TypeScript, writes each page to an HTML file in French and in English. Home, about, FAQ, roadmap and contact have their texts; news, downloads, profile, shop, privacy and terms are placeholders. It doesn't call the backend yet.
+The front end, in React and TypeScript, writes each page to an HTML file in French and in English. Home, about, FAQ, roadmap and contact have their texts; privacy and terms are placeholders. Downloads and news ask the backend for what they show: until it has their routes, the pages say where else to look. The site's message doesn't show yet: the page needs the message's kind, which the backend's answer doesn't have.
 
 The backend answers five routes. None needs a user or a database.
 
@@ -67,8 +67,8 @@ Each service is an interface and the class that provides it. The class's `Create
 |`frontend`|The pages of the site. See its [README](frontend/README.md).|
 |`backend/site`|The backend, an RD-VBA project.|
 |`backend/tests`|Its tests, an RD-VBA project too, and the check of the running host.|
-|`content`, `database`, `deploy`|The pages' texts, the database's changes and the host's settings. Each has a README with its rules.|
-|`tools`|The scripts that get the platform, publish the pages' texts and check the backend.|
+|`content`, `database`, `deploy`|The pages' texts, the database's changes and the deployment. Each has a README with its rules.|
+|`tools`|The scripts that get the platform, publish the pages' texts, check the backend and make a release.|
 
 ## Building from source
 
