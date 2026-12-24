@@ -78,8 +78,8 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           overwrite: true
-          # deploy.yml takes it from here at once, and keeps what it deployed.
-          retention-days: 3
+          # a run of deploy.yml can be started again as long as it is kept.
+          retention-days: ${{ github.ref == 'refs/heads/main' && 90 || 3 }}
 
   frontend:
     name: Front end
