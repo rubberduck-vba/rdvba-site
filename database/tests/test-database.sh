@@ -209,7 +209,8 @@ query rdvba_owner "
         ('invented-tools', '3.0', 'https://github.com/invented/tool/releases/download/v3/tool.zip', 'tool.zip', NULL, NULL, false),
         ('invented-drafts', '0.1', 'https://github.com/invented/other/releases/download/v0/other.zip', 'other.zip', NULL, NULL, false)
     ) AS given (key, version, url, file_name, size_bytes, sha256, is_published)
-    JOIN site.download_category AS category USING (key);"
+    JOIN site.download_category AS category USING (key)
+    ORDER BY given.version;"
 
 for user in rdvba_open rdvba_site; do
     allowed "$user" 'reads the published downloads, and no draft' $'tool.zip 1.0\ntool.zip 2.0' "SELECT file_name || ' ' || version FROM pub.download ORDER BY version"
