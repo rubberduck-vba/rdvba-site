@@ -1,16 +1,19 @@
 import question from '../icons/question.svg?raw';
-import { pageNamed } from '../../pages.ts';
+import { LanguageContext } from '../language.ts';
 import { Card } from '../parts/Card.tsx';
+import { PageLink } from '../parts/PageLink.tsx';
 
 export const notFoundTitle = 'Page introuvable';
 
 /** One file answers every unknown address, so it speaks both languages. */
 export const NotFound = () => (
     <Card icon={question} title={notFoundTitle}>
-        <p>Aucune page n'est à cette adresse. <a href={pageNamed('home').addresses.fr[0]}>Retour à l'accueil</a></p>
-        <div lang="en">
-            <h2 className="h5">Page not found</h2>
-            <p className="mb-0">No page is at this address. <a href={pageNamed('home').addresses.en[0]}>Back to the home page</a></p>
-        </div>
+        <p>Aucune page n'est à cette adresse. <PageLink to="home">Retour à l'accueil</PageLink></p>
+        <LanguageContext value="en">
+            <div lang="en">
+                <h2 className="h5">Page not found</h2>
+                <p className="mb-0">No page is at this address. <PageLink to="home">Back to the home page</PageLink></p>
+            </div>
+        </LanguageContext>
     </Card>
 );

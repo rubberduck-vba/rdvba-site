@@ -15,7 +15,10 @@ npm run preview   # serves dist/ on http://localhost:4173, with the site's secur
 |---|---|
 | `pages.ts` | Every page: its addresses, title and description in both languages |
 | `prerender.ts` | Writes the pages, and the site map for search engines |
-| `src/pages/` | What each page shows |
+| `src/pages/` | What each page shows, and its icon |
+| `src/parts/` | The components the pages share |
+| `src/language.ts` | The language of the page: a component asks for it with `useText` or `useLanguage` |
+| `src/theme.ts` | The light and the dark theme |
 | `src/texts/` | The texts of the pages, in both languages. The French ones have a no-break space before a colon and inside « » |
 | `src/icons/` | The icons, from Font Awesome Free |
 | `src/live.ts` | The parts that run in the browser. The rest of a page is HTML only |

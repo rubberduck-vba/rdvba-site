@@ -1,6 +1,6 @@
 import moon from '../icons/moon.svg?raw';
 import sun from '../icons/sun.svg?raw';
-import type { Language } from '../../pages.ts';
+import { useText } from '../language.ts';
 import { toggleTheme } from '../theme.ts';
 import { Icon } from './Icon.tsx';
 import { Themed } from './Themed.tsx';
@@ -11,12 +11,15 @@ const texts = {
     dark: { fr: 'Foncé', en: 'Dark' },
 };
 
-export const ThemeButton = ({ language }: { language: Language }) => (
-    <button type="button" className="nav-link nav-large needs-script" onClick={toggleTheme}>
-        <Themed light={<Icon svg={sun} />} dark={<Icon svg={moon} />} />
-        <span>
-            <span className="visually-hidden">{texts.theme[language]}</span>
-            <Themed light={texts.light[language]} dark={texts.dark[language]} />
-        </span>
-    </button>
-);
+export function ThemeButton() {
+    const text = useText();
+    return (
+        <button type="button" className="nav-link nav-large needs-script" onClick={toggleTheme}>
+            <Themed light={<Icon svg={sun} />} dark={<Icon svg={moon} />} />
+            <span>
+                <span className="visually-hidden">{text(texts.theme)}</span>
+                <Themed light={text(texts.light)} dark={text(texts.dark)} />
+            </span>
+        </button>
+    );
+}

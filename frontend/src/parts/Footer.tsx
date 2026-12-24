@@ -1,11 +1,12 @@
-import { type Language, type PageName, pageNamed } from '../../pages.ts';
+import type { PageName } from '../../pages.ts';
 import { company } from '../company.ts';
 import { Logo } from './Logo.tsx';
+import { PageLink } from './PageLink.tsx';
 
 const links: readonly PageName[] = ['privacy', 'terms', 'contact'];
 
 /** The legal notices are in both languages on every page. */
-export const Footer = ({ language }: { language: Language }) => (
+export const Footer = () => (
     <footer className="border-top pt-2 text-center">
         <hr />
         <p className="fw-medium my-2" lang="la">V I V A T ❤️ C U C U M I S ™</p>
@@ -38,11 +39,7 @@ export const Footer = ({ language }: { language: Language }) => (
                 RDCore is not a Microsoft product and is not affiliated with Microsoft, directly or indirectly.
             </p>
             <ul className="list-inline">
-                {links.map(name => (
-                    <li className="list-inline-item" key={name}>
-                        <a href={pageNamed(name).addresses[language][0]}>{pageNamed(name).title[language]}</a>
-                    </li>
-                ))}
+                {links.map(name => <li className="list-inline-item" key={name}><PageLink to={name} /></li>)}
             </ul>
         </div>
     </footer>

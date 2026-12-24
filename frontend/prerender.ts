@@ -5,9 +5,8 @@ import { createElement } from 'react';
 import { prerenderToNodeStream } from 'react-dom/static';
 import type { Manifest } from 'vite';
 import { fileOf, languages, pages, urlOf } from './pages.ts';
-import { type Assets, Document, type DocumentProps } from './src/Document.tsx';
-import { NotFound, notFoundTitle } from './src/pages/NotFound.tsx';
-import { components } from './src/pages/index.tsx';
+import { Document, type DocumentProps } from './src/Document.tsx';
+import type { Assets } from './src/Head.tsx';
 import { policyProblems } from './src/policy.ts';
 
 const folder = 'dist';
@@ -55,16 +54,11 @@ function sitemap(): string {
 const assets = await readAssets();
 for (const page of pages) {
     for (const language of languages) {
-        const html = await render({
-            language, page, assets,
-            title: (page.headline ?? page.title)[language],
-            description: page.description[language],
-            children: createElement(components[page.name], { page, language }),
-        });
+        const html = await render({ language, page, assets });
         for (const address of page.addresses[language]) await write(fileOf(address), html);
     }
 }
-await write('404.html', await render({ language: 'fr', assets, title: notFoundTitle, children: createElement(NotFound) }));
+await write('404.html', await render({ language: 'fr', assets }));
 await writeFile(join(folder, 'sitemap.xml'), sitemap());
 // Only this script needs the list of the built files.
 await rm(join(folder, '.vite'), { recursive: true });

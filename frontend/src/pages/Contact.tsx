@@ -1,10 +1,6 @@
-import type { Language, Page, Text } from '../../pages.ts';
 import { contactDetails } from '../company.ts';
-import envelope from '../icons/envelope.svg?raw';
-import { Card } from '../parts/Card.tsx';
+import { useText } from '../language.ts';
 import { Html } from '../parts/Html.tsx';
-import contactEn from '../texts/contact.en.html?raw';
-import contactFr from '../texts/contact.fr.html?raw';
 
 const texts = {
     intro: {
@@ -15,24 +11,25 @@ const texts = {
     mail: { fr: 'Adresse postale', en: 'Mailing address' },
 };
 
-const more: Text = { fr: contactFr, en: contactEn };
-
-export const Contact = ({ page, language }: { page: Page; language: Language }) => (
-    <Card icon={envelope} title={page.title[language]}>
-        <p>{texts.intro[language]}</p>
-        <h2>{texts.email[language]}</h2>
-        <dl>
-            {contactDetails.emails.map(({ label, address }) => (
-                <div className="mb-2" key={label.en}>
-                    <dt>{label[language]}</dt>
-                    <dd className="mb-0"><a href={`mailto:${address[language]}`}>{address[language]}</a></dd>
-                </div>
-            ))}
-        </dl>
-        <h2>{texts.mail[language]}</h2>
-        <address>
-            {contactDetails.mail.map(line => <span className="d-block" key={line}>{line}</span>)}
-        </address>
-        <Html html={more[language]} />
-    </Card>
-);
+export function Contact() {
+    const text = useText();
+    return (
+        <>
+            <p>{text(texts.intro)}</p>
+            <h2>{text(texts.email)}</h2>
+            <dl>
+                {contactDetails.emails.map(({ label, address }) => (
+                    <div className="mb-2" key={address.en}>
+                        <dt>{text(label)}</dt>
+                        <dd className="mb-0"><a href={`mailto:${text(address)}`}>{text(address)}</a></dd>
+                    </div>
+                ))}
+            </dl>
+            <h2>{text(texts.mail)}</h2>
+            <address>
+                {contactDetails.mail.map(line => <span className="d-block" key={line}>{line}</span>)}
+            </address>
+            <Html name="contact" />
+        </>
+    );
+}
