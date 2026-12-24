@@ -11,6 +11,7 @@ const blocked = {
     'an event attribute': '<button onclick="go()">a</button>',
     'a javascript: address': '<a href="javascript:go()">a</a>',
     'an image from elsewhere': '<img src="https://example.com/a.png">',
+    'a second picture of a srcset from elsewhere': '<img src="/a.png" srcset="/a.png 1x, https://example.com/b.png 2x">',
     'a script from elsewhere': '<script src="//example.com/a.js"></script>',
     'styles from elsewhere': '<link rel="stylesheet" href="https://example.com/a.css">',
 };

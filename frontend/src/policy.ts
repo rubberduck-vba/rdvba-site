@@ -31,7 +31,7 @@ export function policyProblems(html: string): string[] {
             if (key.startsWith('on')) problems.push(`${key} on <${name}>`);
             if (/^\s*javascript:/i.test(value)) problems.push(`a javascript: address on <${name}>`);
         }
-        const loaded = loads.has(name) ? [attributes.get('src'), attributes.get('srcset')]
+        const loaded = loads.has(name) ? [attributes.get('src'), ...(attributes.get('srcset')?.split(/[\s,]+/) ?? [])]
             : name === 'link' && !harmlessLinks.has(attributes.get('rel') ?? '') ? [attributes.get('href')]
             : [];
         for (const address of loaded) {
