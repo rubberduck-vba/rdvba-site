@@ -47,6 +47,10 @@ for job in staging production; do
         "$(yq '.jobs[strenv(job)].steps[2:] | map(.if) | unique | join(", ")' "$workflow")"
     same "$job: it uses the environment of its name" "$job" "$(yq '.jobs[strenv(job)].environment' "$workflow")"
 done
+same 'staging keeps a release only after its deployment' 'Deploy, Keep what staging runs, Offer it to production' \
+    "$(yq '.jobs.staging.steps[-3:] | map(.name) | join(", ")' "$workflow")"
+same 'and production takes only what staging kept' 'deployed deployed' \
+    "$(yq '[.jobs.staging.steps[-1].with.name, (.jobs.production.steps[] | select(.uses == "actions/download-artifact*") | .with.name)] | join(" ")' "$workflow")"
 # shellcheck disable=SC2016 # the ${{ is GitHub's, and is looked for as it is
 same 'no command is written with a value in it' '0' "$(yq '[.jobs[].steps[].run | select(. != null) | select(contains("${{"))] | length' "$workflow")"
 

@@ -10,8 +10,9 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      release:
-        description: The release to put in production, which staging had first, such as 51496946255-1-c24fea8f0a1b
+      # not the release's name: GitHub hides a secret's digits wherever they are, such as the port's in a name.
+      run:
+        description: The run of Deploy that put the release on staging, by the number in its page's address
         required: true
         type: string
 
@@ -78,6 +79,26 @@ jobs:
           PROOF: ${{ steps.proof.outputs.bundle-path }}
         run: ./deploy/send-release.sh "$RUNNER_TEMP/release/release.tar.gz" "$PROOF"
 
+      # production takes it from here, so it is kept only once staging runs it.
+      - name: Keep what staging runs
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          PROOF: ${{ steps.proof.outputs.bundle-path }}
+        run: |
+          cp "$PROOF" "$RUNNER_TEMP/release/proof.jsonl"
+          echo 'To put it in production, start Deploy by hand with the number of this run, which is in the address of this page.' >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Offer it to production
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deployed
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 90
+
   production:
     name: Production
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -90,8 +111,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      actions: read
-      attestations: read
+      actions: read # the release is in staging's run
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -106,36 +126,28 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: ./deploy/check-secrets.sh production
 
-      - name: Read the release's name
-        id: release
-        if: steps.secrets.outputs.ready == 'true'
-        env:
-          RELEASE: ${{ inputs.release }}
-        run: |
-          if [[ ! $RELEASE =~ ^([1-9][0-9]{0,17})-[1-9][0-9]{0,3}-[0-9a-f]{12}$ ]]; then
-              echo '::error title=Not deployed::That is not the name of a release. The runs that deployed to staging give it.'
-              exit 1
-          fi
-          echo "run=${BASH_REMATCH[1]}" >>"$GITHUB_OUTPUT"
-
-      - name: Get the release
-        if: steps.secrets.outputs.ready == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release
-          path: ${{ runner.temp }}/release
-          run-id: ${{ steps.release.outputs.run }}
-          github-token: ${{ github.token }}
-
-      # staging's deployment made it: a release that never went there has none.
-      - name: Get the proof of where it comes from
+      # a release that failed on staging isn't there, and this says so before anything is downloaded.
+      - name: Look at the run that put it on staging
         if: steps.secrets.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
         run: |
-          cd "$RUNNER_TEMP/release"
-          gh attestation download release.tar.gz --repo "$GITHUB_REPOSITORY" --predicate-type https://slsa.dev/provenance/v1
-          mv sha256*.jsonl proof.jsonl
+          [[ $RUN =~ ^[1-9][0-9]{0,17}$ ]] || { echo '::error title=Not deployed::That is not the number of a run.'; exit 1; }
+          found=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '"\(.path) \(.event) \(.head_branch) \(.conclusion)"')
+          if [[ $found != .github/workflows/deploy.yml*' workflow_run main success' ]]; then
+              echo '::error title=Not deployed::That is not a run of Deploy that put a release on staging.'
+              exit 1
+          fi
+
+      - name: Get the release and its proof
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: deployed
+          path: ${{ runner.temp }}/release
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
 
       - name: Deploy
         if: steps.secrets.outputs.ready == 'true'
@@ -144,5 +156,4 @@ jobs:
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          RELEASE: ${{ inputs.release }}
-        run: ./deploy/send-release.sh "$RUNNER_TEMP/release/release.tar.gz" "$RUNNER_TEMP/release/proof.jsonl" "$RELEASE"
+        run: ./deploy/send-release.sh "$RUNNER_TEMP/release/release.tar.gz" "$RUNNER_TEMP/release/proof.jsonl"
