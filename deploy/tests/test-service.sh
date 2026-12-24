@@ -74,10 +74,12 @@ shows() {
 }
 # sends <what>: the last answer has each header of the host's settings
 sends() {
-    local name value
+    local name value count=0
     while IFS=$'\t' read -r name value; do
         same "$1 has $name" "$value" "$(header "$name")"
+        count=$((count + 1))
     done < <(jq -r '.RDWeb.ResponseHeaders | to_entries[] | [.key, .value] | @tsv' "$folder/appsettings.json")
+    [[ $count -gt 0 ]] || { echo "FAILED  no header was read from the settings"; exit 1; }
 }
 
 same 'an address finds its page' '200' "$(ask /about)"

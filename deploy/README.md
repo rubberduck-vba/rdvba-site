@@ -78,7 +78,7 @@ The settings that are the same on every server are in [`appsettings.json`](appse
 - `RDWeb:Pool:RequestTimeout`: a request gets 10 seconds, from its arrival to its answer;
 - `RDWeb:StaticFiles`, `RDWeb:ResponseHeaders` and `RDWeb:Data`: the pages, the headers of the answers and the database. The front end's preview sends the same headers.
 
-Of these, the host that the site has today reads only `RDWeb:Pool:RequestTimeout`: it ignores the others, and sends none of the headers. An environment variable wins over the file.
+An environment variable wins over the file.
 
 [`site.env.example`](site.env.example) names the settings of the host that serves the backend, with no values. A setting is an environment variable of the host's process. Leave out the ones you don't need: the host has a default for each, except the program it serves and `SITE_RELEASE`. Always give `AllowedHosts`: its default is any name.
 
