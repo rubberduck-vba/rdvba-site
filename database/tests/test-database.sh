@@ -355,6 +355,7 @@ keeps() {
 }
 
 # a title with quotes, markup, accents, and text that a shell or SQL would run if it were put in a command
+# shellcheck disable=SC2016 # nothing in it may be expanded
 title='&#8220;Quotes&#8221; &amp; l&#8217;été &lt;b&gt;marked&lt;/b&gt; '\''); DROP TABLE site.blog_post; -- $(id) `id` \set x'
 feed "$(post "$title" "$home/2026/02/01/quotes/" 'Sun, 01 Feb 2026 05:30:00 +0200')" \
     "$(post $'<![CDATA[An  older\n\tpost]]>' "$home/2026/01/15/older/" 'Thu, 15 Jan 2026 15:00:00 +0000')"
