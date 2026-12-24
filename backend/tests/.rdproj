@@ -13,6 +13,7 @@
       "HealthControllerTests.bas",
       "MessagesTests.bas",
       "PagesTests.bas",
+      "SiteOptionsTests.bas",
       "SwitchesTests.bas"
     ],
     "OtherFiles": [],
