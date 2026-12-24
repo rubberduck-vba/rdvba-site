@@ -1,11 +1,27 @@
-Attribute VB_Name = "Switches"
-Attribute VB_Description = "The site's switches: the key, the texts and the default of each."
-'@Folder("Site")
-'@ModuleDescription("The site's switches: the key, the texts and the default of each.")
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "DefaultSwitches"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_Description = "The site's switches, each at its default: the key, the texts and the value."
+'@Folder("Site.Services")
+'@ModuleDescription("The site's switches, each at its default: the key, the texts and the value.")
+'@PredeclaredId
+'@Exposed
 Option Explicit
 
+Implements ISwitches
+
+Public Function Create() As ISwitches
+    Set Create = New DefaultSwitches
+End Function
+
 ' A default is the safe one: what the site does when nothing else says whether the switch is on.
-Public Function All() As Collection
+Private Function ISwitches_All() As Collection
     Dim declared As Collection
     Set declared = New Collection
 
@@ -19,7 +35,7 @@ Public Function All() As Collection
         "GitHub accounts cannot currently be linked.", "Il n'est présentement pas possible de lier un compte GitHub.", _
         "GitHub accounts can be linked.", "Il est possible de lier un compte GitHub.")
 
-    Set All = declared
+    Set ISwitches_All = declared
 End Function
 
 Private Function SwitchOf(ByVal key As String, ByVal value As Boolean, ByVal titleEN As String, ByVal titleFR As String, _

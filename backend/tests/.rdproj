@@ -10,11 +10,15 @@
     "Modules": [
       "AboutControllerTests.bas",
       "ContentFilesTests.bas",
+      "DefaultSwitchesTests.bas",
+      "FakeClock.cls",
+      "FakeContentStore.cls",
+      "FakeSwitches.cls",
       "HealthControllerTests.bas",
-      "MessagesTests.bas",
       "PagesTests.bas",
-      "SiteOptionsTests.bas",
-      "SwitchesTests.bas"
+      "SiteControllerTests.bas",
+      "SiteMessagesTests.bas",
+      "SiteOptionsTests.bas"
     ],
     "OtherFiles": [],
     "Folders": [],
