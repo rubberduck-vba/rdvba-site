@@ -3,14 +3,14 @@
 Asks a running host for the pages' texts, the site's message and its switches, and tries to reach another file through the name of a page.
 
 .DESCRIPTION
-The host serves the composed backend, and is started from the folder that tools/Publish-Content.ps1 wrote to, outside the repository, with TZ=UTC in its
-environment on Linux. The requests that attack go through curl, which sends a path as it is written.
+The host serves the composed backend. Its environment has SITE_RELEASE, the full path of the folder that tools/Publish-Content.ps1 wrote to, outside the
+repository, and TZ=UTC on Linux. The requests that attack go through curl, which sends a path as it is written.
 
 .PARAMETER Address
 The address the host listens on, such as http://127.0.0.1:5000.
 
 .PARAMETER Release
-The folder the host was started from.
+The folder that the host's SITE_RELEASE names.
 
 .EXAMPLE
 ./backend/tests/Test-Content.ps1 -Address http://127.0.0.1:5000 -Release ../release

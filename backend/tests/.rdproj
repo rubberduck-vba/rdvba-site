@@ -9,6 +9,7 @@
     ],
     "Modules": [
       "AboutControllerTests.bas",
+      "ContentFilesTests.bas",
       "HealthControllerTests.bas",
       "MessagesTests.bas",
       "PagesTests.bas",

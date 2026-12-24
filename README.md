@@ -55,13 +55,12 @@ With Git, PowerShell 7.4 or later, and the [.NET 11 SDK](https://dotnet.microsof
 ./tools/Test-Backend.ps1
 ```
 
-The first script gets the published platform, at the versions [`Versions.bas`](backend/site/Versions.bas) declares, into `.platform`. The second checks how the pages' texts are published, compiles the backend, runs its tests, and calls its routes on a local port. Then, to serve the backend yourself on Linux (on Windows, the host is `RDCore.Web.Host.exe`), publish the texts to a folder outside the repository, and start the host from it:
+The first script gets the published platform, at the versions [`Versions.bas`](backend/site/Versions.bas) declares, into `.platform`. The second checks how the pages' texts are published, compiles the backend, runs its tests, and calls its routes on a local port. Then, to serve the backend yourself on Linux (on Windows, the host is `RDCore.Web.Host.exe`), publish the texts to a folder outside the repository, give the host that folder's full path in `SITE_RELEASE`, and start it:
 
 ```powershell
 ./tools/Publish-Content.ps1 -Destination ../release
-$site = $PWD
-cd ../release
-& $site/.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition $site/backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
+$env:SITE_RELEASE = (Resolve-Path ../release).Path
+./.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change, and [SECURITY.md](SECURITY.md) how to report a vulnerability.

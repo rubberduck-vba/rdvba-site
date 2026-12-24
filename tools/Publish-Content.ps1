@@ -10,7 +10,7 @@ It writes <Destination>/content/<language>/<page>.json (version, and content as 
 for any other character.
 
 .PARAMETER Destination
-The folder of the release, which the host is started from. Without it, the script checks only.
+The folder of the release, which the host's SITE_RELEASE setting names. Without it, the script checks only.
 
 .PARAMETER Source
 The folder of the texts: content, at the repository's root, unless given.
@@ -103,7 +103,7 @@ function Read-Page([string] $Page, [string] $File)
     }
 }
 
-# the message, its dates written without their Z: JSON gives RD-VBA a Date from such a text only.
+# the message, its dates written as Dates.FromText reads them: a Z, an offset or a fraction of a second there would be RD-VBA's error 13.
 function Read-Message([string] $File)
 {
     $members = 'key', 'messageEN', 'messageFR', 'type', 'icon', 'activation', 'expiration'

@@ -5,8 +5,8 @@ Publishes the content, starts the RDWeb host with the composed backend on a free
 .DESCRIPTION
 The tests of this folder run the controllers' code; this check runs what serves it. It asks GET /api/health and GET /api/about over HTTP, and compares the
 versions /api/about gives with the ones the site declares (backend/site/Versions.bas) and with the RDCore runtime the host has loaded.
-Test-Content.ps1 then asks the other routes. The host is started as deploy/README.md says: from the folder the content is published to, a temporary one here,
-in UTC, and with the one name it answers to.
+Test-Content.ps1 then asks the other routes. The host is started as deploy/README.md says: with SITE_RELEASE, the folder the content is published to, a
+temporary one here, in UTC, and with the one name it answers to.
 
 .PARAMETER PlatformRoot
 The folder of the platform, with the RDCore.Web extension in it: the one tools/Get-Platform.ps1 wrote.
@@ -42,7 +42,7 @@ $release = Join-Path ([IO.Path]::GetTempPath()) "rdvba-site-$([Guid]::NewGuid().
 $log = New-TemporaryFile
 $errors = New-TemporaryFile
 $server = Start-Process -FilePath $executable -PassThru -RedirectStandardOutput $log -RedirectStandardError $errors `
-    -WorkingDirectory $release -Environment @{ TZ = 'UTC'; AllowedHosts = '127.0.0.1' } -ArgumentList '--RDWeb:Composition', "`"$program`"", '--urls', 'http://127.0.0.1:0'
+    -WorkingDirectory $release -Environment @{ TZ = 'UTC'; AllowedHosts = '127.0.0.1'; SITE_RELEASE = $release } -ArgumentList '--RDWeb:Composition', "`"$program`"", '--urls', 'http://127.0.0.1:0'
 try
 {
     $address = $null

@@ -55,13 +55,12 @@ Avec Git, PowerShell 7.4 ou plus récent, et le [SDK .NET 11](https://dotnet.mic
 ./tools/Test-Backend.ps1
 ```
 
-Le premier script obtient la plateforme publiée, aux versions que [`Versions.bas`](backend/site/Versions.bas) déclare, dans `.platform`. Le second vérifie la publication des textes des pages, compile le backend, exécute ses tests, et appelle ses routes sur un port local. Ensuite, pour servir le backend vous-même sous Linux (sous Windows, l'hôte est `RDCore.Web.Host.exe`), publiez les textes dans un dossier hors du référentiel, et démarrez l'hôte à partir de ce dossier :
+Le premier script obtient la plateforme publiée, aux versions que [`Versions.bas`](backend/site/Versions.bas) déclare, dans `.platform`. Le second vérifie la publication des textes des pages, compile le backend, exécute ses tests, et appelle ses routes sur un port local. Ensuite, pour servir le backend vous-même sous Linux (sous Windows, l'hôte est `RDCore.Web.Host.exe`), publiez les textes dans un dossier hors du référentiel, donnez à l'hôte le chemin complet de ce dossier dans `SITE_RELEASE`, et démarrez-le :
 
 ```powershell
 ./tools/Publish-Content.ps1 -Destination ../release
-$site = $PWD
-cd ../release
-& $site/.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition $site/backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
+$env:SITE_RELEASE = (Resolve-Path ../release).Path
+./.platform/rdcore/Extensions/RDCore.Web/RDCore.Web.Host --RDWeb:Composition backend/site/bin/Release/Site.rdcomposition --urls http://localhost:5000
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) dit comment proposer un changement, et [SECURITY.md](SECURITY.md) comment signaler une faille.
