@@ -59,6 +59,18 @@ refused() {
     fi
 }
 
+# breaks_rule <what> <the error's code> <sql>: the owner's change to a row is refused by a rule of the table
+breaks_rule() {
+    local found
+    if found=$(query rdvba_owner "$3"); then
+        failed "a rule refuses $1" "it was allowed: $found"
+    elif [[ $found == *"ERROR:  $2"* ]]; then
+        passed "a rule refuses $1"
+    else
+        failed "a rule refuses $1" "$found"
+    fi
+}
+
 # no_way_in <system user> <the refusal expected> <psql's options...>
 no_way_in() {
     local found
@@ -181,6 +193,52 @@ for user in rdvba_open rdvba_site rdvba_blog; do
     refused "$user" 'make a user' 'CREATE ROLE mine'
     refused "$user" 'become the owner' 'SET ROLE rdvba_owner'
 done
+
+# --- the downloads
+
+# invented rows: a tool with two published versions and a draft of the next, and a category that has only a draft
+query rdvba_owner "
+    INSERT INTO site.download_category (key, title_en, title_fr, description_en, description_fr, position) VALUES
+        ('invented-tools', 'Tools', 'Outils', 'Invented.', 'Inventés.', 1),
+        ('invented-drafts', 'Drafts', 'Brouillons', 'Invented.', 'Inventés.', 2);
+    INSERT INTO site.download (category_id, title_en, title_fr, description_en, description_fr, version, url, file_name, size_bytes, sha256, is_published)
+    SELECT category.id, 'Tool', 'Outil', 'Invented.', 'Inventé.', given.version, given.url, given.file_name, given.size_bytes, given.sha256, given.is_published
+    FROM (VALUES
+        ('invented-tools', '1.0', 'https://github.com/invented/tool/releases/download/v1/tool.zip', 'tool.zip', 1000, repeat('a1', 32), true),
+        ('invented-tools', '2.0', 'https://rubberduckvba.ca/invented/tool.zip', 'tool.zip', 2000, repeat('b2', 32), true),
+        ('invented-tools', '3.0', 'https://github.com/invented/tool/releases/download/v3/tool.zip', 'tool.zip', NULL, NULL, false),
+        ('invented-drafts', '0.1', 'https://github.com/invented/other/releases/download/v0/other.zip', 'other.zip', NULL, NULL, false)
+    ) AS given (key, version, url, file_name, size_bytes, sha256, is_published)
+    JOIN site.download_category AS category USING (key);"
+
+for user in rdvba_open rdvba_site; do
+    allowed "$user" 'reads the published downloads, and no draft' $'tool.zip 1.0\ntool.zip 2.0' "SELECT file_name || ' ' || version FROM pub.download ORDER BY version"
+    allowed "$user" 'reads the categories, and none that has only drafts' 'invented-tools' 'SELECT key FROM pub.download_category'
+done
+for user in rdvba_open rdvba_site rdvba_blog; do
+    refused "$user" 'read the table of downloads' 'SELECT version FROM site.download'
+    refused "$user" 'read the table of categories' 'SELECT key FROM site.download_category'
+    refused "$user" 'edit a download' "UPDATE pub.download SET url = 'https://github.com/invented/changed'"
+    refused "$user" 'delete a download' 'DELETE FROM pub.download'
+    refused "$user" 'edit a category' "UPDATE pub.download_category SET title_en = 'Changed'"
+    refused "$user" 'delete a category' 'DELETE FROM pub.download_category'
+done
+refused rdvba_blog 'read the published downloads' 'SELECT version FROM pub.download'
+refused rdvba_blog 'read the categories' 'SELECT key FROM pub.download_category'
+
+# each one changes a row that follows every rule, so only the rule it names can refuse it
+breaks_rule 'an address that only looks like GitHub' 23514 "UPDATE site.download SET url = 'https://github.com@elsewhere.example/tool.zip' WHERE version = '1.0'"
+breaks_rule 'an address without https' 23514 "UPDATE site.download SET url = 'http://github.com/invented/tool.zip' WHERE version = '1.0'"
+breaks_rule 'a file name with a folder' 23514 "UPDATE site.download SET file_name = '../tool.zip' WHERE version = '1.0'"
+breaks_rule 'an empty file' 23514 "UPDATE site.download SET size_bytes = 0 WHERE version = '1.0'"
+breaks_rule 'a checksum that is not a SHA-256' 23514 "UPDATE site.download SET sha256 = 'a1' WHERE version = '1.0'"
+breaks_rule 'a published download without its size' 23514 "UPDATE site.download SET size_bytes = NULL WHERE version = '1.0'"
+breaks_rule 'a published download without its checksum' 23514 "UPDATE site.download SET sha256 = NULL WHERE version = '1.0'"
+breaks_rule 'to publish a draft that has neither' 23514 "UPDATE site.download SET is_published = true WHERE version = '3.0'"
+breaks_rule 'a version of a file added twice' 23505 "UPDATE site.download SET version = '2.0' WHERE version = '1.0'"
+breaks_rule 'a key with a space' 23514 "UPDATE site.download_category SET key = 'invented tools' WHERE key = 'invented-tools'"
+breaks_rule 'a key used twice' 23505 "UPDATE site.download_category SET key = 'invented-tools' WHERE key = 'invented-drafts'"
+breaks_rule 'to delete a category that has downloads' 23503 "DELETE FROM site.download_category WHERE key = 'invented-tools'"
 
 # --- the log
 
