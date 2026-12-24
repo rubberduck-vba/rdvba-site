@@ -91,7 +91,7 @@ try
     & (Join-Path $PSScriptRoot 'Test-Content.ps1') -Address $address -Release $release
 
     # the database can't be reached: an error, and neither an empty list nor a missing file. The answer says nothing of the database.
-    foreach ($path in 'downloads/categories', 'downloads/item/tool.zip', 'blog/latest')
+    foreach ($path in 'downloads/categories', 'downloads/item/tool.zip', 'blog/latest', 'admin/sitestatus')
     {
         $lines = @(curl --silent --show-error --max-time 30 --write-out '\n%{http_code}' "$address/api/$path")
         if ($LASTEXITCODE -ne 0) { throw "GET /api/${path}: curl ended with exit code $LASTEXITCODE." }

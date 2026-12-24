@@ -189,6 +189,55 @@ expected=$(jq --null-input --sort-keys '
     ] + [range(8; 0; -1) | post(tostring; "Day " + tostring; "2026-01-0" + tostring + "T12:00:00Z")])}')
 same 'the list has the ten newest posts, field by field' "200"$'\n'"$expected" "$(posts)"
 
+# --- the switches
+
+# status: the status of the answer, then its JSON with the members of each object in order
+status() {
+    curl --silent --max-time 30 --output "$work/answer.json" --write-out '%{http_code}\n' "$address/api/admin/sitestatus"
+    jq --sort-keys . "$work/answer.json"
+}
+
+# switches <whether the downloads are on>: what the site answers for the switches as the change added them
+switches() {
+    jq --sort-keys --argjson downloads "$1" '.items[0].value = $downloads' <<'JSON'
+{
+  "items": [
+    {
+      "key": "downloads", "value": true, "titleEN": "Downloads", "titleFR": "Téléchargements",
+      "userDescriptionEN": "Site downloads are currently not available.",
+      "userDescriptionFR": "Les téléchargements ne sont présentement pas disponibles sur le site.",
+      "userDescriptionEnabledEN": "Download links are enabled.", "userDescriptionEnabledFR": "Les liens de téléchargement sont disponibles."
+    },
+    {
+      "key": "github", "value": false, "titleEN": "GitHub accounts", "titleFR": "Comptes GitHub",
+      "userDescriptionEN": "GitHub accounts cannot currently be linked.", "userDescriptionFR": "Il n'est présentement pas possible de lier un compte GitHub.",
+      "userDescriptionEnabledEN": "GitHub accounts can be linked.", "userDescriptionEnabledFR": "Il est possible de lier un compte GitHub."
+    },
+    {
+      "key": "signups", "value": false, "titleEN": "Sign-ups", "titleFR": "Inscriptions",
+      "userDescriptionEN": "New accounts cannot currently be created.", "userDescriptionFR": "Il n'est présentement pas possible de créer un compte.",
+      "userDescriptionEnabledEN": "New accounts can be created.", "userDescriptionEnabledFR": "Il est possible de créer un compte."
+    }
+  ]
+}
+JSON
+}
+
+# flip <sql>: the owner changes the switches, as scripts/switch.sql does
+flip() {
+    echo "$1" | sql rdvba-deploy rdvba_owner
+}
+
+same 'the switches are those that the change adds, field by field' "200"$'\n'"$(switches true)" "$(status)"
+flip "UPDATE site.switch SET is_on = false WHERE key = 'downloads';"
+same 'a switch turned off says so at the next request' "200"$'\n'"$(switches false)" "$(status)"
+same 'and the list of files is not found' '404' "$(curl --silent --max-time 30 --output /dev/null --write-out '%{http_code}' "$address/api/downloads/categories")"
+same 'nor the address of a file' '404 ' "$(item tool.zip)"
+flip "UPDATE site.switch SET is_on = true WHERE key = 'downloads';"
+same 'turned on again, the file has its address again' '302 https://rubberduckvba.ca/invented/tool.zip' "$(item tool.zip)"
+flip "DELETE FROM site.switch WHERE key = 'downloads';"
+same 'a key with no row is off' '404 ' "$(item tool.zip)"
+
 # --- the database out of reach
 
 # nothing can connect without the socket's file where it was, and the connections that the site keeps open are closed.
@@ -205,5 +254,6 @@ out_of_reach() {
 out_of_reach 'without its database, the list is an error, and not an empty one' downloads/categories
 out_of_reach "and a file's address is an error, and not a missing file" downloads/item/tool.zip
 out_of_reach 'and the posts are an error, and not an empty list' blog/latest
+out_of_reach 'and the switches are an error, and not an empty list' admin/sitestatus
 same 'the other routes answer' '"up"' "$(curl --silent --max-time 30 "$address/api/health")"
 echo 'Everything passed.'

@@ -13,7 +13,6 @@
       "ContentFolder.cls",
       "ContentResponse.cls",
       "Dates.bas",
-      "DefaultSwitches.cls",
       "DownloadCategoryResponse.cls",
       "DownloadResponse.cls",
       "DownloadsController.cls",
@@ -38,6 +37,7 @@
       "SiteStatusResponse.cls",
       "SqlDownloads.cls",
       "SqlPosts.cls",
+      "SqlSwitches.cls",
       "SwitchResponse.cls",
       "SystemClock.cls",
       "Versions.bas"

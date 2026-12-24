@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Asks a running host for the pages' texts, the site's message and its switches, and tries to reach another file through the name of a page.
+Asks a running host for the pages' texts and the site's message, and tries to reach another file through the name of a page.
 
 .DESCRIPTION
 The host serves the composed backend. Its environment has SITE_RELEASE, the full path of the folder that tools/Publish-Content.ps1 wrote to, outside the
@@ -57,18 +57,6 @@ foreach ($name in 'activation', 'expiration')
 }
 Assert-Equal 'sitemessage, show' ($message.activation -le [DateTime]::UtcNow -and [DateTime]::UtcNow -lt $message.expiration) $message.show
 Write-Host 'The site message is served.'
-
-$status = Invoke-RestMethod "$Address/api/admin/sitestatus" -TimeoutSec 30
-Assert-Equal 'sitestatus, members' 'items' (Get-Members $status)
-foreach ($item in $status.items)
-{
-    Assert-Equal "sitestatus, members of $($item.key)" (
-        'key titleEN titleFR userDescriptionEN userDescriptionEnabledEN userDescriptionEnabledFR userDescriptionFR value' -split ' ' | Sort-Object | Join-String -Separator ' '
-    ) (Get-Members $item)
-}
-Assert-Equal 'sitestatus, values' 'downloads=True signups=False github=False' (($status.items | ForEach-Object { "$($_.key)=$($_.value)" }) -join ' ')
-Assert-Equal 'sitestatus, an accent' "T$([char] 0xE9)l$([char] 0xE9)chargements" $status.items[0].titleFR
-Write-Host 'The switches are served.'
 
 # none of these is a page: each is a 404 that says nothing of the name it was given.
 $page = $names[0]

@@ -20,7 +20,7 @@ Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
     services.AddScoped IContentStore, ContentFolder
     services.AddScoped IPages, PublishedPages
     services.AddScoped IMessages, SiteMessages
-    services.AddScoped ISwitches, DefaultSwitches
+    services.AddScoped ISwitches, SqlSwitches
     services.AddScoped IPublicDatabase, PublicDatabase
     services.AddScoped IDownloads, SqlDownloads
     services.AddScoped IPosts, SqlPosts

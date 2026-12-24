@@ -92,6 +92,22 @@ Public Sub Latest_WhileTheSwitchIsOff_IsNotFound()
 End Sub
 
 '@TestMethod("Latest")
+Public Sub Latest_WhenTheSwitchesAreOutOfReach_IsItsError_AndNotAMissingFile()
+    Dim controller As Site.DownloadsController
+    Set controller = Site.DownloadsController.Create(DownloadsWith(Address), Site.SqlSwitches.Create(New UnreachableDatabase))
+
+    ' A switch that can't be read is not a switch that is off.
+    On Error GoTo Failed
+    Dim answer As RDWeb.Result
+    Set answer = controller.Latest("tool.zip")
+    Assert.Fail "the action answered, and raised no error"
+    Exit Sub
+
+Failed:
+    Assert.AreEqual RDWeb.DataError.dataUnavailable, Err.Number
+End Sub
+
+'@TestMethod("Latest")
 Public Sub Latest_WhenTheDatabaseIsOutOfReach_IsItsError_AndNotAMissingFile()
     Dim controller As Site.DownloadsController
     Set controller = ControllerWithNoDatabase

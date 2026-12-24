@@ -12,7 +12,6 @@
       "AboutControllerTests.bas",
       "BlogControllerTests.bas",
       "ContentControllerTests.bas",
-      "DefaultSwitchesTests.bas",
       "DownloadsControllerTests.bas",
       "FakeClock.cls",
       "FakeContentStore.cls",
