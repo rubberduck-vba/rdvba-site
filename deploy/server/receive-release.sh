@@ -4,6 +4,9 @@
 #     deploy <release> <the archive's SHA-256>
 #
 # On its input come the proof of where the archive was built (one line of JSON), a NAME=value line for each setting to write, an empty line, and the archive.
+# What this script says goes to a public log, so it says it on its output, in its own words. What the programs write on standard error can name the server, or
+# quote a row: it stays here, in errors.log.
+#
 # The archive is unpacked only once it is proven to come from this repository's main branch, so the key that signs in here can't bring anything else.
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
@@ -22,7 +25,7 @@ readonly kept=5
 readonly form='([1-9][0-9]{0,17})-([1-9][0-9]{0,3})-[0-9a-f]{12}'
 
 say() {
-    echo "receive-release: $1" >&2 || true
+    echo "receive-release: $1" || true
 }
 
 fail() {
@@ -47,6 +50,8 @@ sum=${BASH_REMATCH[4]}
 cd "$home"
 exec 9>deploy.lock
 flock --nonblock 9 || fail 'another deployment is running.'
+# each deployment starts the file again, and it takes 1 MB at most.
+exec 2> >(exec 9>&-; umask 077; head --bytes=1M >errors.log; exec cat >/dev/null)
 
 # an old release can have a fault that a later one repaired, so the key can't bring one back. The way back is on the server: rdvba-release back.
 current=$(release_of current)
@@ -104,11 +109,11 @@ if [[ $(cat /etc/rdvba/environment || true) != staging ]]; then
     say 'the database is backed up.'
 fi
 
-# PostgreSQL's errors can quote a row, and what is written here ends in a public log: they stay on the server.
+# PostgreSQL's errors can quote a row, so they stay on the server too.
 if ! (umask 077 && bash "$releases/$release/database/apply-database.sh" </dev/null >"$home/database.log" 2>&1); then
     fail "the database's changes failed, and the site still runs what it ran. The reason is on the server, in $home/database.log."
 fi
-grep -E '^(Applying [0-9a-z.-]+|The database has every change.*)$' -- "$home/database.log" >&2 || true
+grep -E '^(Applying [0-9a-z.-]+|The database has every change.*)$' -- "$home/database.log" || true
 
 # --- the switch, which only root can do
 

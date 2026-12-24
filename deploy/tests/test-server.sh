@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Sets up a server as the files of deploy/server do, and deploys invented releases to it through ssh, sudo and the real scripts.
 # It runs as root in a container that is thrown away. What the container doesn't have is played by small programs, made below: systemd, the site, PostgreSQL,
-# age and GitHub's proof. Each writes what it was asked in one file, which the test reads.
+# age and GitHub's proof. Each writes what it was asked in one file, which the test reads, and four of them write a marked line on standard error, as if it named
+# the server: it must never leave it.
 set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 umask 022
@@ -47,6 +48,11 @@ refused() {
     fi
 }
 
+# hidden <what>: none of what the programs wrote is in $said
+hidden() {
+    if [[ $said == *marked-error* ]]; then failed "$1" "$said"; else passed "$1"; fi
+}
+
 link() {
     basename -- "$(readlink "/srv/rdvba/$1" || echo none)"
 }
@@ -68,6 +74,7 @@ touch "$calls"
 chmod 666 "$calls"
 play systemctl <<'P'
 note "systemctl $*"
+echo 'marked-error of systemctl' >&2
 P
 play sleep <<'P'
 P
@@ -81,6 +88,7 @@ P
 # GitHub's proof: good when it names the archive's checksum
 play gh <<'P'
 note "gh ${*:1:2} ${*:4:1} ${*:6}"
+echo 'marked-error of gh' >&2
 [[ $(jq --raw-output .proves "$5") == "$(sha256sum <"$3" | cut -d' ' -f1)" ]]
 P
 play psql <<'P'
@@ -97,11 +105,13 @@ esac
 P
 play pg_dump <<'P'
 note "pg_dump by $(id -un)"
+echo 'marked-error of pg_dump' >&2
 [[ ! -e /test/backup-fails ]] || exit 1
 echo dump
 P
 play age <<'P'
 [[ $1 == -R && -s $2 && $3 == -o ]] || exit 1
+echo 'marked-error of age' >&2
 cat >"$4"
 P
 
@@ -154,8 +164,16 @@ pack() {
 }
 # send <release>
 send() {
-    bash "$repository/deploy/send-release.sh" "$work/$1.tar.gz" "$work/$1.proof" "$1"
+    bash "$repository/deploy/send-release.sh" "$work/$1.tar.gz" "$work/$1.proof"
 }
+# sent <release> <proof> <checksum>: the same request with a part changed, and with everything the server lets out
+sent() {
+    { jq --compact-output . "$2"; echo; cat "$work/$1.tar.gz"; } | ssh -i "$work/key" "${options[@]}" rdvba-deploy@127.0.0.1 "deploy $1 $3"
+}
+sum_of() {
+    sha256sum <"$work/$1.tar.gz" | cut -d' ' -f1
+}
+kept=/var/lib/rdvba-deploy/errors.log
 one=101-1-$commit two=102-1-$commit three=103-1-$commit
 
 # --- what the key opens
@@ -199,7 +217,9 @@ psql rdvba_site by rdvba-web
 psql rdvba_owner by rdvba-web
 systemctl restart rdvba-site.service
 curl Host: site.example http://127.0.0.1:5000/api/health" "$(cat "$calls")"
-works 'the same release again is taken' send "$one"
+works 'the same release again is taken' sent "$one" "$work/$one.proof" "$(sum_of "$one")"
+hidden 'what the programs wrote stays on the server'
+same 'in a file of its own' '600 rdvba-deploy marked-error of gh marked-error of systemctl' "$(stat --format='%a %U' "$kept") $(grep marked-error "$kept" | paste -sd' ')"
 runs 'and there is still none before it' "$one" none
 
 make "$two"
@@ -218,13 +238,10 @@ runs 'and the one before it is back' "$two" "$one"
 
 good=104-1-$commit
 make "$good"
-# sent <release> <proof> <checksum>: as send-release.sh does, with a part changed
-sent() {
-    { jq --compact-output . "$2"; echo; cat "$work/$1.tar.gz"; } | ssh -i "$work/key" "${options[@]}" rdvba-deploy@127.0.0.1 "deploy $1 $3"
-}
-right=$(sha256sum <"$work/$good.tar.gz" | cut -d' ' -f1)
+right=$(sum_of "$good")
 refused 'an archive with another checksum' 'its checksum differs' sent "$good" "$work/$good.proof" "$sum"
 refused 'an archive that another proof is for' 'is not proven' sent "$good" "$work/$one.proof" "$right"
+hidden "and gh's own words stay on the server"
 echo '{"proves": ""}' >"$work/none.proof"
 refused 'an archive with a proof of nothing' 'is not proven' sent "$good" "$work/none.proof" "$right"
 no_proof() {
@@ -233,7 +250,7 @@ no_proof() {
 refused 'an archive with no proof' 'without its proof' no_proof
 make "105-1-$commit" "$good"
 refused 'an archive that is another release' 'is another release' sent "105-1-$commit" "$work/105-1-$commit.proof" \
-    "$(sha256sum <"$work/105-1-$commit.tar.gz" | cut -d' ' -f1)"
+    "$(sum_of "105-1-$commit")"
 same 'none of them was unpacked' 'none' "$(ls -d "/srv/rdvba/releases/$good" "/srv/rdvba/releases/105-1-$commit" 2>/dev/null || echo none)"
 
 touch "$work/database-fails"
@@ -266,11 +283,14 @@ echo production >/etc/rdvba/environment
 touch "$work/backup-fails"
 echo 'a key' >/etc/rdvba/backup.pub
 : >"$calls"
-refused 'production: a backup that fails stops everything' 'the backup failed' send "$good"
+refused 'production: a backup that fails stops everything' 'the backup failed' sent "$good" "$work/$good.proof" "$right"
+hidden "and pg_dump's own words stay on the server"
 same 'before any change' '0' "$(grep -c psql "$calls" || true)"
 rm "$work/backup-fails"
 : >"$calls"
-works 'production: a release is deployed' send "$good"
+works 'production: a release is deployed' sent "$good" "$work/$good.proof" "$right"
+hidden 'with the words of its backup kept on the server'
+same 'where the four programs wrote them' '4' "$(grep -c marked-error "$kept")"
 same 'after its backup' 'pg_dump by rdvba-deploy psql rdvba_owner by rdvba-deploy' "$(grep -E 'pg_dump|psql' "$calls" | head -n 2 | paste -sd' ')"
 same 'which is whole' '1 0' "$(find /var/backups/rdvba -name '*.dump.age' | wc -l) $(find /var/backups/rdvba -name '*.part' | wc -l)"
 rm /etc/rdvba/environment
@@ -287,7 +307,19 @@ same 'the last five releases stay' "$three $good 106-1-$commit 107-1-$commit 108
 works 'the way back' /usr/local/sbin/rdvba-release back
 runs 'is the release before' "107-1-$commit" "108-1-$commit"
 
-# --- what the workflow says when it can't connect: never the server's name
+# --- what the workflow says: never the server's name
+
+receive=/usr/local/lib/rdvba/receive-release
+mv "$receive" "$work/receive-release"
+printf '#!/bin/bash\necho "marked-error at 127.0.0.1" >&2\nexit 1\n' >"$receive"
+chmod 755 "$receive"
+refused 'a server that fails before its script begins' 'did not take' send "108-1-$commit"
+hidden 'and what it wrote is not shown'
+mv "$work/receive-release" "$receive"
+DEPLOY_PORT=1
+refused 'a server that is not there' 'could not be reached' send "108-1-$commit"
+if [[ $said == *127.0.0.1* ]]; then failed 'nor is its address' "$said"; else passed 'nor is its address'; fi
+DEPLOY_PORT=2222
 
 DEPLOY_KNOWN_HOSTS="[127.0.0.1]:2222 $(cut -d' ' -f1,2 "$work/other.pub")"
 refused "a server with another key" 'is not the one in DEPLOY_KNOWN_HOSTS' send "108-1-$commit"

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Sends a release to a server, which deploys it: deploy/server/receive-release.sh is the other end.
-# usage: send-release.sh <release.tar.gz> <the proof of where it was built> [the name it must have]
+# usage: send-release.sh <release.tar.gz> <the proof of where it was built>
 #
 # The server and the key come from the environment: DEPLOY_HOST, DEPLOY_PORT, DEPLOY_KEY and DEPLOY_KNOWN_HOSTS. They go to ssh in files that only this user
-# can read, never on a command line, and what ssh itself says is never shown: it names the server.
+# can read, never on a command line, and what comes on ssh's standard error is never shown: it can name the server.
+# What the server's scripts say comes on its output.
 set -euo pipefail
 umask 077
 
@@ -22,7 +23,6 @@ fail() {
 [[ $DEPLOY_PORT =~ ^[0-9]{1,5}$ ]] || fail 'DEPLOY_PORT is not a port.'
 
 release=$(tar --extract --gzip --to-stdout --file="$archive" ./RELEASE)
-[[ $# -lt 3 || $release == "$3" ]] || fail "the archive is $release, and not the release that was asked for."
 sum=$(sha256sum <"$archive")
 sum=${sum%% *}
 
@@ -59,7 +59,7 @@ CONFIG
 
 echo "Sending $release."
 status=0
-ssh -T -F "$work/config" -E "$work/log" site "deploy $release $sum" <"$work/upload" || status=$?
+ssh -T -F "$work/config" -E "$work/log" site "deploy $release $sum" <"$work/upload" 2>>"$work/log" || status=$?
 if [[ $status -eq 255 ]]; then
     case $(cat -- "$work/log") in
         *'Host key verification failed'*) fail "the server's key is not the one in DEPLOY_KNOWN_HOSTS, or that line has another name or port than DEPLOY_HOST and DEPLOY_PORT." ;;
@@ -68,7 +68,7 @@ if [[ $status -eq 255 ]]; then
         *) fail 'the server could not be reached, or the connection was lost.' ;;
     esac
 fi
-[[ $status -eq 0 ]] || fail "the server did not take $release. The lines above say why."
+[[ $status -eq 0 ]] || fail "the server did not take $release. When the lines above don't say why, /var/lib/rdvba-deploy/errors.log does, on the server."
 
 echo "Deployed $release."
 if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then echo "Deployed \`$release\`." >>"$GITHUB_STEP_SUMMARY"; fi

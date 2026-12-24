@@ -5,6 +5,7 @@
 #     rdvba-release back    goes back to the previous release
 #
 # rdvba-deploy can run it through sudo with no argument, so everything it is given is on the input, and is checked here.
+# What it says is on its output, and can be public. What the programs it runs write is on standard error.
 # It runs nothing of a release itself: the service does, as rdvba-web.
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
@@ -21,7 +22,7 @@ readonly health=http://127.0.0.1:5000/api/health
 readonly form='[1-9][0-9]{0,17}-[1-9][0-9]{0,3}-[0-9a-f]{12}'
 
 say() {
-    echo "rdvba-release: $1" >&2 || true
+    echo "rdvba-release: $1" || true
 }
 
 fail() {
@@ -45,7 +46,7 @@ point() {
 
 # restarts the service, and asks the health route until it answers
 answers() {
-    systemctl restart "$service" || return 1
+    systemctl restart "$service" >&2 || return 1
     for _ in {1..30}; do
         if [[ $(curl --silent --fail --noproxy '*' --max-time 5 --header @- "$health" <<<"Host: $host") == '"up"' ]]; then return 0; fi
         sleep 2
@@ -110,7 +111,7 @@ fi
 say "$release doesn't answer. Its log is on the server: journalctl -u rdvba-site"
 if [[ -z $before ]]; then
     rm -f -- "$root/current"
-    systemctl stop "$service" || true
+    systemctl stop "$service" >&2 || true
     fail 'there was no release before it, so the site is stopped.'
 fi
 [[ $before != "$release" ]] || fail 'it is the release that was running, so there is nothing to put back.'
