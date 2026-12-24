@@ -26,7 +26,7 @@ The backend answers eight routes. None needs a user. Health, about and the pages
 |`GET /api/about`|The site's version, and the version of the RDCore platform that runs it: `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
 |`GET /api/content/{page}/{lang}`|The text of a page, as HTML, in `en` or `fr`: `{"content":"…"}`. A page or a language the site doesn't have is a 404. The one page there is now is a placeholder.|
 |`GET /api/admin/sitemessage`|The message that shows at this moment, from the [database](database/README.md#the-message-and-the-switches): `{"key":…,"messageEN":…,"messageFR":…,"kind":…}`. A 204 when none shows.|
-|`GET /api/admin/sitestatus`|The site's switches, from the [database](database/README.md#the-message-and-the-switches), with the texts the pages show for each.|
+|`GET /api/admin/sitestatus`|The site's switches, from the [database](database/README.md#the-message-and-the-switches): each one's state, and its texts in both languages.|
 |`GET /api/downloads/categories`|The categories of files, each with its published versions, from the [database](database/README.md). A 404 while the downloads' switch is off.|
 |`GET /api/downloads/item/{file}`|Sends the visitor to the newest published version of a file. A file the site doesn't offer is a 404.|
 |`GET /api/blog/latest`|The ten newest posts of the blog, newest first, each with its title, address and time, from the [database](database/README.md): `{"items":[…]}`. With no post, the list is empty.|

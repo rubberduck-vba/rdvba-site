@@ -8,10 +8,10 @@
 
 Le site [rubberduckvba.ca](https://rubberduckvba.ca), réécrit en RD-VBA.
 
-Ce projet démontre la plateforme RDCore en production, où elle sert un API ASP.NET Core **entièrement écrit en RD-VBA avec RDCore.Web**. Voir aussi:
+Ce projet démontre la plateforme RDCore en production, où elle sert une API ASP.NET Core **entièrement écrite en RD-VBA avec RDCore.Web**. Voir aussi :
 
  - [RDCore](https://github.com/rubberduck-vba/RDCore): la plateforme du langage RD-VBA (et son [SDK](https://github.com/rubberduck-vba/RDCore.SDK)).
- - [RDCore.Web](https://github.com/rubberduck-vba/RDCore.Web): l'extension RDCore pour ASP.NET Core platform extension, qui fournit la librairie RDWeb.
+ - [RDCore.Web](https://github.com/rubberduck-vba/RDCore.Web): l'extension de la plateforme RDCore pour ASP.NET Core, qui fournit la librairie RDWeb.
  - [RDCore.VSCode](https://github.com/rubberduck-vba/RDCore.VSCode): une extension pour Visual Studio Code qui fournit un client LSP pour RDCore.
 
 ## Ce qui fonctionne
@@ -26,7 +26,7 @@ Le backend répond à huit routes. Aucune ne demande un utilisateur. La santé, 
 |`GET /api/about`|La version du site, et celle de la plateforme RDCore qui l'exécute : `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
 |`GET /api/content/{page}/{lang}`|Le texte d'une page, en HTML, en `en` ou en `fr` : `{"content":"…"}`. Une page ou une langue que le site n'a pas donne un 404. La seule page pour l'instant est une page provisoire.|
 |`GET /api/admin/sitemessage`|Le message qui s'affiche en ce moment, tiré de la [base de données](database/README.md#the-message-and-the-switches) : `{"key":…,"messageEN":…,"messageFR":…,"kind":…}`. Un 204 quand aucun ne s'affiche.|
-|`GET /api/admin/sitestatus`|Les interrupteurs du site, tirés de la [base de données](database/README.md#the-message-and-the-switches), avec les textes que les pages montrent pour chacun.|
+|`GET /api/admin/sitestatus`|Les interrupteurs du site, tirés de la [base de données](database/README.md#the-message-and-the-switches) : l'état de chacun, et ses textes dans les deux langues.|
 |`GET /api/downloads/categories`|Les catégories de fichiers, chacune avec ses versions publiées, tirées de la [base de données](database/README.md). Un 404 quand l'interrupteur des téléchargements est désactivé.|
 |`GET /api/downloads/item/{file}`|Envoie le visiteur à la plus récente version publiée d'un fichier. Un fichier que le site n'offre pas donne un 404.|
 |`GET /api/blog/latest`|Les dix plus récents articles du blogue, du plus récent au plus ancien, chacun avec son titre, son adresse et son moment, tirés de la [base de données](database/README.md) : `{"items":[…]}`. Sans article, la liste est vide.|

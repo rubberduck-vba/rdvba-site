@@ -55,9 +55,11 @@ The message that every page shows, and the switches, are rows. `scripts/message.
 psql -X -U rdvba_owner -d rdvba -f - < message.sql
 ```
 
-- A message shows while it is set to show, from its start and until its end, by the database's clock. When two show, visitors get the one that started last. A time with no offset is in UTC.
+- A message shows while it is set to show, from its start and until its end, by the database's clock. When two show, visitors get the one that started last, or the first by key when both started at the same time. A time with no offset is in UTC.
+- `kind` is `info`, `success`, `warning` or `danger`. To withdraw a message, run its own copy again with `shown` set to `no`.
 - A browser remembers a closed message by its key, so a new message has a new key.
-- A switch's row comes with the change that brings the code which asks for its key, and the script adds none. A key with no row is off.
+- `switch.sql` always applies `on`, which is `no` in the template: set it to the state the switch is to have, even to change only a text.
+- A new switch's row comes with the change that brings the code which asks for its key, and the script adds none. A key with no row is off.
 
 Each script prints what visitors now get. The same copy run twice gives the same row, and an error leaves the database as it was.
 
@@ -72,4 +74,4 @@ There is no password: PostgreSQL listens on the machine's own socket only, and r
 
 ## Tests
 
-Continuous integration starts PostgreSQL in a container. `tests/set-up-server.sh` does steps 1 and 2 in it. `tests/test-database.sh` does steps 3 and 4, then tries what each user can and can't do. It also runs the [blog's job](../deploy/README.md#the-blogs-posts) on feeds that it makes, with a `curl` of its own, so no test asks the blog. `tests/test-routes.sh` then runs the release of the site in the same container, adds invented files, posts and messages, and compares the answers of the routes that read them and the switches, field by field, with what [`api.ts`](../frontend/src/api.ts) expects. It all runs in GitHub Actions only.
+Continuous integration starts PostgreSQL in a container. `tests/set-up-server.sh` does steps 1 and 2 in it. `tests/test-database.sh` does steps 3 and 4, then tries what each user can and can't do. It also runs the [blog's job](../deploy/README.md#the-blogs-posts) on feeds that it makes, with a `curl` of its own, so no test asks the blog. `tests/test-routes.sh` then runs the release of the site in the same container, adds invented files, posts and messages, and compares the answers of the routes that read them, field by field, with what [`api.ts`](../frontend/src/api.ts) expects. It also changes the switches, and compares their answer with the rows that the changes add. It all runs in GitHub Actions only.
