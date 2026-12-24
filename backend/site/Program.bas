@@ -15,11 +15,10 @@ End Sub
 
 ' Each service, and the class that provides it. A request that needs one is given its own: RDWeb calls the class's Create, with the services its parameters name.
 Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
-    services.AddScoped IClock, SystemClock
     services.AddScoped ISiteOptions, SiteOptions
     services.AddScoped IContentStore, ContentFolder
     services.AddScoped IPages, PublishedPages
-    services.AddScoped IMessages, SiteMessages
+    services.AddScoped IMessages, SqlMessages
     services.AddScoped ISwitches, SqlSwitches
     services.AddScoped IPublicDatabase, PublicDatabase
     services.AddScoped IDownloads, SqlDownloads

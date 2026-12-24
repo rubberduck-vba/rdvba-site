@@ -1,13 +1,12 @@
 <#
 .SYNOPSIS
-Checks the texts of the site's pages and its message, and writes the files the backend reads.
+Checks the texts of the site's pages, and writes the files the backend reads.
 
 .DESCRIPTION
-content/README.md says what a page and the message are, and what the script refuses. It checks everything first: when there is a problem, it names each one
+content/README.md says what a page is, and what the script refuses. It checks everything first: when there is a problem, it names each one
 and writes nothing.
 
-It writes <Destination>/content/<language>/<page>.json (version, and content as HTML) and <Destination>/content/message.json, all in ASCII, with a \u escape
-for any other character.
+It writes <Destination>/content/<language>/<page>.json (version, and content as HTML), all in ASCII, with a \u escape for any other character.
 
 .PARAMETER Destination
 The folder of the release, which the host's SITE_RELEASE setting names. Without it, the script checks only.
@@ -103,46 +102,8 @@ function Read-Page([string] $Page, [string] $File)
     }
 }
 
-# the message, its dates written as Dates.FromText reads them: a Z, an offset or a fraction of a second there would be RD-VBA's error 13.
-function Read-Message([string] $File)
-{
-    $members = 'key', 'messageEN', 'messageFR', 'type', 'icon', 'activation', 'expiration'
-    $read = $null
-    try { $read = Get-Content -LiteralPath $File -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable }
-    catch { $problems.Add("message.json: it is not JSON.") }
-    if ($read -isnot [System.Collections.IDictionary]) { $problems.Add('message.json: it is not an object.'); return }
-
-    foreach ($name in $read.Keys) { if ($members -cnotcontains $name) { $problems.Add("message.json: it has no member $name.") } }
-
-    $message = [ordered] @{}
-    foreach ($name in $members)
-    {
-        $value = $read[$name]
-        if ($name -cin 'activation', 'expiration')
-        {
-            # ConvertFrom-Json makes a UTC date of a text with a Z, and a date of another kind of one with an offset or with neither.
-            if ($value -isnot [DateTime] -or $value.Kind -ne 'Utc' -or $value.Ticks % [TimeSpan]::TicksPerSecond)
-            {
-                $problems.Add("message.json: $name is not a date such as 2026-12-23T00:00:00Z.")
-                continue
-            }
-            $value = $value.ToString('yyyy-MM-ddTHH:mm:ss', [cultureinfo]::InvariantCulture)
-        }
-        elseif ($value -isnot [string] -or [string]::IsNullOrWhiteSpace($value)) { $problems.Add("message.json: $name has no text."); continue }
-        $message[$name] = $value
-    }
-
-    if ($message.Contains('activation') -and $message.Contains('expiration') -and
-        [string]::CompareOrdinal($message.activation, $message.expiration) -ge 0)
-    {
-        $problems.Add('message.json: its expiration is not after its activation.')
-    }
-
-    $message
-}
-
 # the files there are, their names in the exact case Linux serves them by.
-$expected = @('README.md', 'message.json') + @(foreach ($language in $languages) { foreach ($name in $Names) { "$language/$name.md" } })
+$expected = @('README.md') + @(foreach ($language in $languages) { foreach ($name in $Names) { "$language/$name.md" } })
 $found = @(Get-ChildItem -LiteralPath $folder -File -Recurse -Force | ForEach-Object { [IO.Path]::GetRelativePath($folder, $_.FullName).Replace('\', '/') })
 foreach ($file in $found) { if ($expected -cnotcontains $file) { $problems.Add("${file}: it is not a file of a page the site has.") } }
 
@@ -168,9 +129,6 @@ foreach ($name in $Names)
         if ($halves[0].Headings -cne $halves[1].Headings) { $problems.Add("${name}: its two languages have other headings.") }
     }
 }
-
-if ($found -cnotcontains 'message.json') { $problems.Add('message.json: it is missing.') }
-else { $output['message.json'] = Read-Message (Join-Path $folder 'message.json') }
 
 if ($problems.Count) { throw "The content has $($problems.Count) problem(s):`n$($problems -join "`n")" }
 if (-not $Destination) { Write-Host 'The content is right.'; return }

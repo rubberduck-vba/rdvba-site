@@ -39,9 +39,16 @@ Public Function SiteStatus() As SiteStatusResponse
     Set SiteStatus.items = mSwitches.All
 End Function
 
-'@Description("The site's message, and whether it shows at this moment.")
+'@Description("The message that shows at this moment. With none, the answer is a 204.")
 '@HttpGet("sitemessage")
 '@AllowAnonymous
-Public Function SiteMessage() As Object
-    Set SiteMessage = mMessages.Current
+Public Function SiteMessage() As RDWeb.Result
+    Dim current As SiteMessageResponse
+    Set current = mMessages.Current
+
+    If current Is Nothing Then
+        Set SiteMessage = RDWeb.Results.NoContent
+    Else
+        Set SiteMessage = RDWeb.Results.Ok(current)
+    End If
 End Function

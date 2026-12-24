@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs a release on the server that set-up-server.sh and test-database.sh have set up, and asks the routes that read it. All its data is invented.
 # The release runs in the server's container as rdvba-web, with its own settings, so it connects as it does on a server: on PostgreSQL's socket, with no password.
-# It empties the downloads and the blog's posts first, and leaves the server where nothing can connect. It runs in GitHub Actions only, on a machine that has the .NET runtime.
+# It empties the downloads, the blog's posts and the messages first, changes the switches, and leaves the server where nothing can connect.
+# It runs in GitHub Actions only, on a machine that has the .NET runtime.
 # usage: test-routes.sh <container> <release.tar.gz>
 set -euo pipefail
 export LC_ALL=C
@@ -238,6 +239,48 @@ same 'turned on again, the file has its address again' '302 https://rubberduckvb
 flip "DELETE FROM site.switch WHERE key = 'downloads';"
 same 'a key with no row is off' '404 ' "$(item tool.zip)"
 
+# --- the message
+
+# message: the status of the answer, then its JSON with its members in order. A 204 has none.
+message() {
+    rm -f "$work/answer.json"
+    curl --silent --max-time 30 --output "$work/answer.json" --write-out '%{http_code}\n' "$address/api/admin/sitemessage"
+    if [[ -s $work/answer.json ]]; then jq --sort-keys . "$work/answer.json"; fi
+}
+
+# shown <key> <kind> <English> <French>: the answer for that message, in the shape of frontend/src/api.ts
+shown() {
+    printf '200\n'
+    jq --null-input --sort-keys --arg key "$1" --arg kind "$2" --arg en "$3" --arg fr "$4" '{key: $key, messageEN: $en, messageFR: $fr, kind: $kind}'
+}
+
+sql rdvba-deploy rdvba_owner <<'SQL'
+DELETE FROM site.message;
+SQL
+same 'with no message, the answer is a 204' '204' "$(message)"
+
+sql rdvba-deploy rdvba_owner <<'SQL'
+\encoding UTF8
+INSERT INTO site.message (key, text_en, text_fr, kind, starts_at, ends_at, is_shown) VALUES
+    ('invented-to-come', 'Soon.', 'Bientôt.', 'info', now() + interval '1 day', now() + interval '2 days', true),
+    ('invented-over', 'Over.', 'Fini.', 'info', now() - interval '2 days', now() - interval '1 day', true),
+    ('invented-hidden', 'Hidden.', 'Caché.', 'info', now() - interval '1 hour', now() + interval '1 day', false);
+SQL
+same 'a message to come, one over and a hidden one are a 204' '204' "$(message)"
+
+# three show. Two start at the same moment, the later one, and their keys order them: they are added in the other order.
+sql rdvba-deploy rdvba_owner <<'SQL'
+\encoding UTF8
+INSERT INTO site.message (key, text_en, text_fr, kind, starts_at, ends_at, is_shown) VALUES
+    ('invented-b', 'The second of one moment.', 'Le deuxième du même instant.', 'info', now() - interval '1 day', now() + interval '1 day', true),
+    ('invented-a', 'A "marked" & <b>bold</b> message.', 'Un message « marqué » de l''été.', 'danger', now() - interval '1 day', now() + interval '1 day', true),
+    ('invented-early', 'Earlier.', 'Plus tôt.', 'success', now() - interval '2 days', now() + interval '1 day', true);
+SQL
+same 'of those that show, the latest to start, field by field' \
+    "$(shown invented-a danger 'A "marked" & <b>bold</b> message.' "Un message « marqué » de l'été.")" "$(message)"
+echo "UPDATE site.message SET is_shown = false WHERE key IN ('invented-a', 'invented-b');" | sql rdvba-deploy rdvba_owner
+same 'hidden, it no longer shows at the next request' "$(shown invented-early success 'Earlier.' 'Plus tôt.')" "$(message)"
+
 # --- the database out of reach
 
 # nothing can connect without the socket's file where it was, and the connections that the site keeps open are closed.
@@ -255,5 +298,6 @@ out_of_reach 'without its database, the list is an error, and not an empty one' 
 out_of_reach "and a file's address is an error, and not a missing file" downloads/item/tool.zip
 out_of_reach 'and the posts are an error, and not an empty list' blog/latest
 out_of_reach 'and the switches are an error, and not an empty list' admin/sitestatus
+out_of_reach 'and the message is an error, and not no message' admin/sitemessage
 same 'the other routes answer' '"up"' "$(curl --silent --max-time 30 "$address/api/health")"
 echo 'Everything passed.'

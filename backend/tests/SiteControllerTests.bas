@@ -3,39 +3,44 @@ Attribute VB_Name = "SiteControllerTests"
 '@TestModule
 Option Explicit
 
-Private Const Message As String = "{'type':'info','activation':'2026-01-31T08:00:00','expiration':'2026-02-28T20:00:00'}"
-
-' The controller of a request made at a moment: the site's own message service, over a fake store and a fake clock.
-Private Function ControllerAt(ByVal moment As Date) As Site.SiteController
-    Dim store As FakeContentStore
-    Set store = New FakeContentStore
-    store.Text = Replace(Message, "'", """")
-
-    Dim clock As FakeClock
-    Set clock = New FakeClock
-    clock.Moment = moment
-
-    Set ControllerAt = Site.SiteController.Create(New FakeSwitches, Site.SiteMessages.Create(store, clock))
+Private Function ControllerWith(ByVal message As Site.SiteMessageResponse) As Site.SiteController
+    Dim messages As FakeMessages
+    Set messages = New FakeMessages
+    Set messages.Given = message
+    Set ControllerWith = Site.SiteController.Create(New FakeSwitches, messages)
 End Function
 
 '@TestMethod("SiteMessage")
-Public Sub SiteMessage_BeforeItsActivation_DoesNotShow()
-    Assert.IsFalse ControllerAt(#1/31/2026 7:59:59 AM#).SiteMessage.Item("show")
+Public Sub SiteMessage_WithOne_AnswersIt()
+    Dim given As Site.SiteMessageResponse
+    Set given = New Site.SiteMessageResponse
+
+    Dim answer As RDWeb.Result
+    Set answer = ControllerWith(given).SiteMessage
+
+    Assert.AreEqual 200&, answer.StatusCode
+    Assert.AreSame given, answer.Body
 End Sub
 
 '@TestMethod("SiteMessage")
-Public Sub SiteMessage_FromItsActivation_Shows()
-    Assert.IsTrue ControllerAt(#1/31/2026 8:00:00 AM#).SiteMessage.Item("show")
+Public Sub SiteMessage_WithNone_IsNoContent()
+    Assert.AreEqual 204&, ControllerWith(Nothing).SiteMessage.StatusCode
 End Sub
 
 '@TestMethod("SiteMessage")
-Public Sub SiteMessage_UntilItsExpiration_Shows()
-    Assert.IsTrue ControllerAt(#2/28/2026 7:59:59 PM#).SiteMessage.Item("show")
-End Sub
+Public Sub SiteMessage_WhenTheDatabaseIsOutOfReach_IsItsError_AndNotNoMessage()
+    Dim controller As Site.SiteController
+    Set controller = Site.SiteController.Create(New FakeSwitches, Site.SqlMessages.Create(New UnreachableDatabase))
 
-'@TestMethod("SiteMessage")
-Public Sub SiteMessage_AtItsExpiration_NoLongerShows()
-    Assert.IsFalse ControllerAt(#2/28/2026 8:00:00 PM#).SiteMessage.Item("show")
+    ' Only an error that leaves the action reaches the handler. Under On Error Resume Next, Err would keep one that the action had swallowed.
+    On Error GoTo Failed
+    Dim answer As RDWeb.Result
+    Set answer = controller.SiteMessage
+    Assert.Fail "the action answered, and raised no error"
+    Exit Sub
+
+Failed:
+    Assert.AreEqual RDWeb.DataError.dataUnavailable, Err.Number
 End Sub
 
 '@TestMethod("SiteStatus")
@@ -44,8 +49,20 @@ Public Sub SiteStatus_GivesTheSwitchesOfItsService()
     Set switches = New FakeSwitches
     Set switches.Given = New Collection
 
-    Dim controller As Site.SiteController
-    Set controller = Site.SiteController.Create(switches, Site.SiteMessages.Create(New FakeContentStore, New FakeClock))
+    Assert.AreSame switches.Given, Site.SiteController.Create(switches, New FakeMessages).SiteStatus.items
+End Sub
 
-    Assert.AreSame switches.Given, controller.SiteStatus.items
+'@TestMethod("SiteStatus")
+Public Sub SiteStatus_WhenTheDatabaseIsOutOfReach_IsItsError_AndNotAnEmptyList()
+    Dim controller As Site.SiteController
+    Set controller = Site.SiteController.Create(Site.SqlSwitches.Create(New UnreachableDatabase), New FakeMessages)
+
+    On Error GoTo Failed
+    Dim answer As Site.SiteStatusResponse
+    Set answer = controller.SiteStatus
+    Assert.Fail "the action answered, and raised no error"
+    Exit Sub
+
+Failed:
+    Assert.AreEqual RDWeb.DataError.dataUnavailable, Err.Number
 End Sub

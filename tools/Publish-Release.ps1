@@ -10,7 +10,7 @@ RELEASE           the release's name
 appsettings.json  the host's settings, from deploy/appsettings.json. The service starts in the release's folder, where the host reads them
 host/             RDWeb's host, with its libraries
 site/             Site.rdcomposition, and its Symbols folder when it has one
-content/          the pages' texts and the site's message, which tools/Publish-Content.ps1 writes
+content/          the pages' texts, which tools/Publish-Content.ps1 writes
 database/         the changes, and apply-database.sh
 wwwroot/          the front end's pages, from frontend/dist. Left out when that folder isn't there
 

@@ -1,9 +1,0 @@
-{
-  "key": "placeholder",
-  "messageEN": "This message is invented, and never shows.",
-  "messageFR": "Ce message est inventé, et ne s'affiche jamais.",
-  "type": "info",
-  "icon": "circle-info",
-  "activation": "2026-01-01T00:00:00Z",
-  "expiration": "2026-01-02T00:00:00Z"
-}

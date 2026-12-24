@@ -15,6 +15,6 @@ Attribute VB_Description = "The message that every page of the site shows."
 '@Exposed
 Option Explicit
 
-'@Description("The message as the site's JSON has it, and whether it shows at this moment.")
-Public Function Current() As Object
+'@Description("The message that shows at this moment, or Nothing.")
+Public Function Current() As SiteMessageResponse
 End Function

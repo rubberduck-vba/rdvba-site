@@ -13,10 +13,8 @@ $publish = Join-Path $PSScriptRoot 'Publish-Content.ps1'
 $root = Join-Path ([IO.Path]::GetTempPath()) "rdvba-site-$([Guid]::NewGuid().ToString('N'))"
 
 $head = "---`ntitle: Sample`nversion: 1.0`nupdated: 2026-12-23`n---`n"
-$message = '{"key":"k","messageEN":"Hello","messageFR":"All\u00f4","type":"info","icon":"i","activation":"2026-01-01T00:00:00Z","expiration":"2026-02-01T00:00:00Z"}'
 $good = @{
     'README.md' = 'Rules.'
-    'message.json' = $message
     'en/sample.md' = "$head# One`n`nText with <https://example.com>.`n`n|a|b|`n|:-|-:|`n|1|2|`n`n![Logo](/assets/vector-ducky.svg)`n"
     'fr/sample.md' = "$head# Un`n`nTexte accentu$([char] 0xE9).`n"
 }
@@ -45,13 +43,6 @@ $refused = @(
     , @('en/sample.md', "$head# One`n`n[Text](http://example.com)", "the link 'http://example.com'")
     , @('en/sample.md', "$head# One`n`n![Text](/assets/none.svg)", "the image '/assets/none.svg'")
     , @('en/sample.md', "$head# One`n`n![Text](https://example.com/a.svg)", "the image 'https://example.com/a.svg'")
-    , @('message.json', $null, 'message.json: it is missing')
-    , @('message.json', '{', 'it is not JSON')
-    , @('message.json', $message.Replace('"All\u00f4"', '""'), 'messageFR has no text')
-    , @('message.json', $message.Replace('"key"', '"note":"x","key"'), 'it has no member note')
-    , @('message.json', $message.Replace('01-01T00:00:00Z', '01-01T00:00:00'), 'activation is not a date')
-    , @('message.json', $message.Replace('01-01T00:00:00Z', '01-01T00:00:00-05:00'), 'activation is not a date')
-    , @('message.json', $message.Replace('02-01T', '01-01T'), 'its expiration is not after')
 )
 
 function New-Content([string] $File, $Text)
@@ -75,7 +66,7 @@ try
     & $publish -Source (New-Content) -Names 'sample' -Destination $release
 
     $written = @(Get-ChildItem -LiteralPath $release -File -Recurse)
-    if ($written.Count -ne 3) { throw "Good content gave $($written.Count) files, not 3." }
+    if ($written.Count -ne 2) { throw "Good content gave $($written.Count) files, not 2." }
     foreach ($file in $written)
     {
         if ([IO.File]::ReadAllBytes($file.FullName).Where({ $_ -gt 127 })) { throw "$($file.Name) is not ASCII." }
@@ -83,8 +74,6 @@ try
     $french = Get-Content -LiteralPath (Join-Path $release 'content/fr/sample.json') -Raw | ConvertFrom-Json
     if ($french.version -cne '1.0') { throw "The version is '$($french.version)'." }
     if ($french.content.Trim() -cne "<h1>Un</h1>`n<p>Texte accentu$([char] 0xE9).</p>") { throw "The page is '$($french.content)'." }
-    $raw = Get-Content -LiteralPath (Join-Path $release 'content/message.json') -Raw
-    if (-not $raw.Contains('"activation":"2026-01-01T00:00:00"')) { throw "The message is $raw" }
 
     $number = 0
     foreach ($case in $refused)
