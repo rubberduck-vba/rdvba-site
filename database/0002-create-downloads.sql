@@ -1,4 +1,5 @@
--- The downloads page. Each version of a file is a row of its own, with the same file_name.
+-- The downloads page. Each version of a file is a row of its own, with the same file_name. A title is in both languages, and so is a description, or it is
+-- empty in both.
 CREATE TABLE site.download_category (
     id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     key text NOT NULL UNIQUE CHECK (key ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
@@ -6,7 +7,9 @@ CREATE TABLE site.download_category (
     title_fr text NOT NULL,
     description_en text NOT NULL,
     description_fr text NOT NULL,
-    position integer NOT NULL
+    position integer NOT NULL,
+    CHECK (title_en ~ '\S' AND title_fr ~ '\S'),
+    CHECK ((description_en ~ '\S') = (description_fr ~ '\S'))
 );
 
 CREATE TABLE site.download (
@@ -16,7 +19,7 @@ CREATE TABLE site.download (
     title_fr text NOT NULL,
     description_en text NOT NULL,
     description_fr text NOT NULL,
-    version text NOT NULL,
+    version text NOT NULL CHECK (version ~ '\S'),
     released_on date,
     url text NOT NULL CHECK (url ~ '^https://(github\.com|rubberduckvba\.ca)/'),
     file_name text NOT NULL CHECK (file_name ~ '^[A-Za-z0-9][A-Za-z0-9._-]*$'),
@@ -25,6 +28,8 @@ CREATE TABLE site.download (
     position integer NOT NULL DEFAULT 0,
     is_published boolean NOT NULL DEFAULT false,
     UNIQUE (file_name, version),
+    CHECK (title_en ~ '\S' AND title_fr ~ '\S'),
+    CHECK ((description_en ~ '\S') = (description_fr ~ '\S')),
     CHECK (NOT is_published OR (size_bytes IS NOT NULL AND sha256 IS NOT NULL))
 );
 CREATE INDEX ON site.download (category_id);
