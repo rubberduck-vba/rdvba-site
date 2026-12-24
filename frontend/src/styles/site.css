@@ -1,6 +1,6 @@
 @import 'bootstrap/dist/css/bootstrap.min.css';
 
-/* Both themes' drawings and names are in the page. */
+/* For parts/Themed.tsx: both themes' versions are in the page. */
 [data-bs-theme='light'] .only-dark,
 [data-bs-theme='dark'] .only-light {
     display: none;

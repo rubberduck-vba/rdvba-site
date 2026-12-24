@@ -9,6 +9,7 @@ import { Fold } from '../parts/Fold.tsx';
 import { Html } from '../parts/Html.tsx';
 import { Icon } from '../parts/Icon.tsx';
 import { Picture } from '../parts/Picture.tsx';
+import { Themed } from '../parts/Themed.tsx';
 import featuresEn from '../texts/features.en.html?raw';
 import featuresFr from '../texts/features.fr.html?raw';
 import { home } from '../texts/home.ts';
@@ -66,8 +67,10 @@ export function Home({ language }: { page: Page; language: Language }) {
                 <div className="card-body">
                     <h2>{rubberduck.title[language]}</h2>
                     <div className="text-center my-3">
-                        <Picture name="rubberduck-title" widths={[400, 800]} height={65} alt="" className="only-light" lazy />
-                        <Picture name="rubberduck-title-light" widths={[400, 800]} height={65} alt="" className="only-dark" lazy />
+                        <Themed
+                            light={<Picture name="rubberduck-title" widths={[400, 800]} height={65} alt="" lazy />}
+                            dark={<Picture name="rubberduck-title-light" widths={[400, 800]} height={65} alt="" lazy />}
+                        />
                     </div>
                     <div className="d-sm-flex align-items-center gap-4">
                         <p className="flex-fill">{rubberduck.summary[language]}</p>

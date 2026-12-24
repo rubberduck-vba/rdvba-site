@@ -3,6 +3,7 @@ import { type Language, languages, type Page, pageNamed } from '../pages.ts';
 import { company, site } from './company.ts';
 import { Footer } from './parts/Footer.tsx';
 import { Header } from './parts/Header.tsx';
+import { defaultTheme } from './theme.ts';
 
 const texts = { skip: { fr: 'Aller au contenu', en: 'Skip to the content' } };
 
@@ -37,7 +38,7 @@ const companyJson = JSON.stringify(company).replaceAll('<', '\\u003c');
 export function Document({ language, page, title, description, assets, children }: DocumentProps) {
     const other = language === 'fr' ? 'en' : 'fr';
     return (
-        <html lang={language} data-bs-theme="light">
+        <html lang={language} data-bs-theme={defaultTheme}>
             <head>
                 <meta charSet="utf-8" />
                 <meta name="viewport" content="width=device-width, initial-scale=1" />
