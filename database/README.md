@@ -6,6 +6,7 @@ The site's PostgreSQL database: its changes, as numbered SQL files, the script t
 |---|---|
 |`0001-create-schemas.sql` and the files after it|The changes.|
 |`apply-database.sh`|Applies the changes that the database doesn't have yet.|
+|`scripts/`|Templates that add or correct a row by hand.|
 |`server/`|What a new server needs once: the database, its users and PostgreSQL's settings.|
 |`tests/`|The test that continuous integration runs on a new server.|
 
@@ -35,6 +36,16 @@ One mistake can't be undone: a change that ends its own transaction. The script 
 `site` holds the tables, and `pub` the views that visitors' answers are read from. A view made in `pub` can be read by `rdvba_site` and `rdvba_open` at once. A table or a function of `site` can be used by its owner only, until its change grants a right.
 
 **A change that grants a right adds its line to [`tests/rights.txt`](tests/rights.txt).** The test compares that file with every right the three users have.
+
+## Adding a version of a file
+
+`scripts/download.sql` adds one version of a file to the downloads, or corrects it. Fill a copy outside the repository, then run it on the server as `rdvba-deploy`:
+
+```bash
+psql -X -U rdvba_owner -d rdvba -f - < download.sql
+```
+
+It prints `added` or `corrected`, then every version of that file: its date, whether it is published, and whether it is the one that the file's lasting address gives. The same copy run twice gives the same row. An error, such as an unknown category or an address elsewhere than on GitHub and the site, leaves the database as it was.
 
 ## Setting up a server
 

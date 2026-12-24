@@ -240,6 +240,51 @@ breaks_rule 'a key with a space' 23514 "UPDATE site.download_category SET key = 
 breaks_rule 'a key used twice' 23505 "UPDATE site.download_category SET key = 'invented-tools' WHERE key = 'invented-drafts'"
 breaks_rule 'to delete a category that has downloads' 23503 "DELETE FROM site.download_category WHERE key = 'invented-tools'"
 
+# scripts/download.sql, as the README says to run it. fill <template's name> <value>: a copy keeps the last value given
+cp "$source/scripts/download.sql" filled.sql
+fill() {
+    grep -q "^\\\\set $1 " filled.sql || { echo "test-database: the template has no $1." >&2; exit 1; }
+    sed -i "s|^\\\\set $1 .*|\\\\set $1 '$2'|" filled.sql
+}
+run_script() {
+    as rdvba-deploy psql -X -U rdvba_owner -d rdvba --no-align --tuples-only -f - <"$1" 2>&1
+}
+downloads="SELECT download FROM site.download ORDER BY id"
+
+query rdvba_owner "$downloads" >before.txt
+for refused_script in "$source/scripts/download.sql" filled.sql; do
+    if found=$(run_script "$refused_script"); then failed 'the script refuses a template left unfilled, or an unknown category' "$found"
+    elif [[ $found == *'violates'* ]]; then passed 'the script refuses a template left unfilled, or an unknown category'
+    else failed 'the script refuses a template left unfilled, or an unknown category' "$found"; fi
+    fill file_name tool.zip
+    fill version 4.0
+    fill released_on 2026-01-31
+    fill url https://github.com/invented/tool/releases/download/v4/tool.zip
+    fill size_bytes 4000
+    fill sha256 "$(printf 'c3%.0s' {1..32})"
+    fill title_en Tool
+    fill title_fr "L''outil"
+    fill description_en Invented.
+    fill description_fr Inventé.
+done
+if found=$(diff before.txt <(query rdvba_owner "$downloads")); then passed 'and changes nothing'; else failed 'and changes nothing' "$found"; fi
+
+fill category invented-tools
+found=$(run_script filled.sql) || true
+if [[ $found == *'added|tool.zip|4.0'*'4.0|2026-01-31|t|t'*'2.0||t|f'* ]]; then passed 'the script adds a version, and says which one the address gives'; else failed 'the script adds a version, and says which one the address gives' "$found"; fi
+query rdvba_owner "$downloads" >added.txt
+if found=$(diff before.txt <(grep -v ',4.0,' added.txt)); then passed 'and changes no other row'; else failed 'and changes no other row' "$found"; fi
+allowed rdvba_open 'reads the version that the script added' "L'outil" "SELECT title_fr FROM pub.download WHERE version = '4.0'"
+
+found=$(run_script filled.sql) || true
+if [[ $found == *'corrected|tool.zip|4.0'* ]]; then passed 'the script runs again'; else failed 'the script runs again' "$found"; fi
+if found=$(diff added.txt <(query rdvba_owner "$downloads")); then passed 'and gives the same row'; else failed 'and gives the same row' "$found"; fi
+
+fill published no
+found=$(run_script filled.sql) || true
+if [[ $found == *'4.0|2026-01-31|f|f'*'2.0||t|t'* ]]; then passed 'the script withdraws a version'; else failed 'the script withdraws a version' "$found"; fi
+allowed rdvba_open 'no longer reads it' '0' "SELECT count(*) FROM pub.download WHERE version = '4.0'"
+
 # --- the log
 
 # the error quotes the row to the one who sent it, and the log doesn't
