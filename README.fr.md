@@ -23,7 +23,7 @@ Le backend répond à cinq routes. Aucune ne demande un utilisateur ou une base 
 |Route|Réponse|
 |---|---|
 |`GET /api/health`|`"up"`|
-|`GET /api/about`|La version du site, et celle de la plateforme RDCore qui l'exécute : `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
+|`GET /api/about`|La version du site, et celle de la plateforme RDCore qui l'exécute : `{"site":"0.1.0","platform":"0.6.0-alpha"}`|
 |`GET /api/content/{page}/{lang}`|Le texte d'une page, en HTML, en `en` ou en `fr` : `{"content":"…"}`. Une page ou une langue que le site n'a pas donne un 404. La seule page pour l'instant est une page provisoire.|
 |`GET /api/admin/sitemessage`|Le message que toutes les pages montrent entre deux dates, dans les deux langues, et s'il s'affiche en ce moment.|
 |`GET /api/admin/sitestatus`|Les interrupteurs du site, avec les textes que les pages montrent pour chacun.|

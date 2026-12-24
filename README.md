@@ -23,7 +23,7 @@ The backend answers five routes. None needs a user or a database.
 |Route|Answer|
 |---|---|
 |`GET /api/health`|`"up"`|
-|`GET /api/about`|The site's version, and the version of the RDCore platform that runs it: `{"site":"0.1.0","platform":"0.5.5-alpha"}`|
+|`GET /api/about`|The site's version, and the version of the RDCore platform that runs it: `{"site":"0.1.0","platform":"0.6.0-alpha"}`|
 |`GET /api/content/{page}/{lang}`|The text of a page, as HTML, in `en` or `fr`: `{"content":"…"}`. A page or a language the site doesn't have is a 404. The one page there is now is a placeholder.|
 |`GET /api/admin/sitemessage`|The message that every page shows between two dates, in both languages, and whether it shows now.|
 |`GET /api/admin/sitestatus`|The site's switches, with the texts the pages show for each.|
