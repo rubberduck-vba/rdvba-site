@@ -67,6 +67,43 @@ test('the menu opens, closes on Escape and gives the focus back, by keyboard', a
     await expect(summary).toBeFocused();
 });
 
+test('the menu closes on a click elsewhere', async ({ page }) => {
+    await page.goto('/about');
+    const link = page.locator('details[data-menu]').getByRole('link', { name: pageNamed('roadmap').title.en });
+    await page.locator('details[data-menu] > summary').click();
+    await expect(link).toBeVisible();
+    await page.getByRole('heading', { level: 1 }).click();
+    await expect(link).toBeHidden();
+});
+
+test('the menu closes when the focus leaves it', async ({ page }) => {
+    await page.goto('/about');
+    const link = page.locator('details[data-menu]').getByRole('link', { name: pageNamed('roadmap').title.en });
+    await page.locator('details[data-menu] > summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(link).toBeVisible();
+    await page.keyboard.press('Shift+Tab');
+    await expect(link).toBeHidden();
+});
+
+test('with storage refused, the theme and the language link still work', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(String(error)));
+    await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+        get: () => { throw new DOMException('refused', 'SecurityError'); },
+    }));
+
+    await page.goto('/a-propos');
+    expect(await page.evaluate(() => { try { return typeof localStorage; } catch { return 'refused'; } })).toBe('refused');
+    expect(await theme(page)).toBe('light');
+    await page.getByRole('button', { name: /^Thème/ }).click();
+    expect(await theme(page)).toBe('dark');
+    await page.getByRole('link', { name: 'English' }).click();
+
+    await expect(page).toHaveURL('/about');
+    expect(errors).toEqual([]);
+});
+
 test('the theme changes by keyboard, and stays on the next page', async ({ page }) => {
     await page.goto('/about');
     const before = await theme(page);
