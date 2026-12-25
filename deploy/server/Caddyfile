@@ -1,8 +1,8 @@
 # SITE_NAME is replaced on the server, and never here. Caddy gets the certificates, and sends http to https.
 {
-	# only Caddy's own user and root change its settings. The first time, this needs a restart of Caddy: a reload asks the new address.
+	# only Caddy's own user and root can change its settings. The first time, restart Caddy: a reload would look for it at this address, where it isn't yet.
 	admin unix//var/lib/caddy/admin.sock|0600
-	# an error's entry has the visitor's address. The site's own log says what failed.
+	# the entry of a request that failed has the visitor's address. To know why it failed, read the log of the site's service.
 	log {
 		exclude http.log.error
 	}
