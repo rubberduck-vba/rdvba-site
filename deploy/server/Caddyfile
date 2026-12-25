@@ -1,4 +1,13 @@
 # SITE_NAME is replaced on the server, and never here. Caddy gets the certificates, and sends http to https.
+{
+	# only Caddy's own user and root change its settings. The first time, this needs a restart of Caddy: a reload asks the new address.
+	admin unix//var/lib/caddy/admin.sock|0600
+	# an error's entry has the visitor's address. The site's own log says what failed.
+	log {
+		exclude http.log.error
+	}
+}
+
 SITE_NAME {
 	# tells search engines to leave this name out, which is right for staging. Remove this line in production.
 	header X-Robots-Tag noindex
