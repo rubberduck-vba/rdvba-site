@@ -3,6 +3,6 @@
     "linux-x64": "757a38acc3072682146fd4f67cde220277ddf10144f2ceee1a7ad9962afffc02",
     "win-x64": "a45885a90a08f00675942101044a01876084a82e908b0737b5d7c50c9372b620"
   },
-  "RDCore.Web": "f60245f33a01937ed2b6b8dd5a04a1f51e2fba69",
+  "RDCore.Web": "62287bfedccab2658143f9b15e0d1809f64929c3",
   "RDCore.UnitTesting": "ec138e1f54cdb686adb01ae44d922f49bd1eb0ec"
 }
