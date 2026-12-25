@@ -113,7 +113,7 @@ The news page shows the recent posts of <https://rubberduckvba.blog>. The site's
 - The table then holds the posts of the feed. A post is left out when its address is not an `https` address of the blog or is longer than 2000 characters, its title is empty or longer than 300 characters, or its date can't be read. Of two posts with one address, the first is kept.
 - A feed that can't be reached, answers anything but 200, is too large, is broken, has a document type or has no post that can be kept changes nothing.
 
-Its log is `journalctl -u rdvba-blog`, and `sudo systemctl start rdvba-blog.service` runs it at once. It fails until a deployment has made the table.
+Its log is `sudo journalctl -u rdvba-blog`, and `sudo systemctl start rdvba-blog.service` runs it at once. It fails until a deployment has made the table.
 
 ## Settings
 
