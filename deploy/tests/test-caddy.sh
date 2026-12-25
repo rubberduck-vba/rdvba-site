@@ -58,6 +58,8 @@ for _ in {1..30}; do
     sleep 1
 done
 same 'the site is passed on' '200 ' "$(ask "$name" /)"
+same 'search engines are told to leave the name out' 'noindex' \
+    "$(curl --silent --insecure --noproxy '*' --max-time 30 --resolve "$name:443:127.0.0.1" --output /dev/null --write-out '%header{x-robots-tag}' "https://$name/")"
 same 'www is sent to the name, for good, with its path and query' "301 https://$name/about?lang=fr" "$(ask "www.$name" '/about?lang=fr')"
 
 # body <bytes>: the status of the answer to a request with that many bytes

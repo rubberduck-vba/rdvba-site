@@ -1,5 +1,7 @@
 # SITE_NAME is replaced on the server, and never here. Caddy gets the certificates, and sends http to https.
 SITE_NAME {
+	# search engines leave this name out, which is right for staging. Remove this line in production.
+	header X-Robots-Tag noindex
 	encode zstd gzip
 	# every public route is a GET.
 	request_body {

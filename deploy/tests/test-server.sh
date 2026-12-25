@@ -282,9 +282,17 @@ if [[ $said == *marked* ]]; then failed 'nor is a refused value' "$said"; else p
 
 # --- production, and the old releases
 
-echo production >/etc/rdvba/environment
-touch "$work/backup-fails"
+# the server that was staging becomes production, with a key of its own
 echo 'a key' >/etc/rdvba/backup.pub
+ssh-keygen -q -t ed25519 -N '' -f "$work/production"
+works 'install.sh makes a staging server a production one' bash "$install" production "$work/production.pub"
+same 'it is marked as one, and keeps its settings' 'production AllowedHosts=site.example' "$(cat /etc/rdvba/environment /etc/rdvba/site.env | paste -sd' ')"
+runs 'it runs what it ran' "$two" "$one"
+refused 'the key it had as staging opens nothing' 'Permission denied' asks
+mv --force "$work/production" "$work/key"
+mv --force "$work/production.pub" "$work/key.pub"
+DEPLOY_KEY=$(cat "$work/key")
+touch "$work/backup-fails"
 : >"$calls"
 refused 'production: a backup that fails stops everything' 'the backup failed' sent "$good" "$work/$good.proof" "$right"
 hidden "and pg_dump's own words stay on the server"

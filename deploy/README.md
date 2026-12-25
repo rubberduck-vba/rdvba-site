@@ -68,8 +68,41 @@ The system users and the database come first: see [the database's README](../dat
 1. Make a key for this server only: `ssh-keygen -t ed25519`, with no passphrase.
 2. Copy this folder and the key's `.pub` file to the server, and run `sudo bash deploy/server/install.sh staging <key.pub>`, or `production`. Running it again updates the files. A deployment never does, so run it after each change of `server/`.
 3. Give `AllowedHosts` its value in `/etc/rdvba/site.env`, restart SSH, and start the timer of the [blog's job](#the-blogs-posts) with `sudo systemctl start rdvba-blog.timer`.
-4. Copy [`server/Caddyfile`](server/Caddyfile) to `/etc/caddy/Caddyfile` on the server, replace each `SITE_NAME` in that copy, and run `sudo systemctl reload caddy`. `install.sh` doesn't copy this file: do this step again after each change of it. Its second block sends `www.SITE_NAME` to `SITE_NAME`: in production, give the `www` name a DNS record too, or Caddy can't get its certificate. On staging, which has no `www` name, remove that block.
+4. Copy [`server/Caddyfile`](server/Caddyfile) to `/etc/caddy/Caddyfile` on the server, replace each `SITE_NAME` in that copy, and run `sudo systemctl reload caddy`. `install.sh` doesn't copy this file: do this step again after each change of it. Its second block sends `www.SITE_NAME` to `SITE_NAME`: in production, give the `www` name a DNS record too, or Caddy can't get its certificate. On staging, which has no `www` name, remove that block. In production, remove the `X-Robots-Tag` line instead: it tells search engines to leave the site out.
 5. In the repository's settings, limit the environment to the `main` branch, and give `production` its required reviewer. Only then add the four secrets.
+
+## Going live
+
+One server can be staging first, under the name that its provider gave it, and then become production. As staging, it takes drafts, and each merge reaches it by itself. Its certificate puts that name in public logs, so nothing private may be on the server.
+
+**Before the day:**
+
+1. Approve the texts that are still drafts, remove their marks, and merge that. Production refuses a release with a draft.
+2. Add the site's own [downloads](../database/README.md), and remove the rows that were only a trial.
+3. Prepare the two things that only production has: the folder and the key of the backups, [above](#setting-up-a-server).
+4. In the DNS, look at the records of the site's name and of its `www` name. Write down each value and its lifetime (TTL): they are the way back. Then lower the lifetime to 5 minutes, a day before, or earlier when the old lifetime is longer than a day. Mail has records of its own: leave them.
+
+**Make the server production:**
+
+5. Delete the four secrets from the repository's `staging` environment, and let a deployment that is running end. If they stayed, each merge would still reach the server with no approval.
+6. Make a new key, copy it and this folder to the server again, and run `sudo bash deploy/server/install.sh production <new key.pub>`. The server keeps its settings, its releases and the one it runs. The key of staging opens nothing any more.
+7. Check that the `production` environment has its reviewer and takes only `main`, then add its four secrets, with the new key.
+8. Start Deploy by hand, with the number of the run that offered the newest release. It makes the first backup, and refuses a draft. Then read the site once more, under the name it still has.
+
+**Change the name:**
+
+9. On the server, prepare the files, and reload nothing yet. In `/etc/rdvba/site.env`, `AllowedHosts` becomes the site's name. In `/etc/caddy/Caddyfile`, the site's name replaces the provider's, the block of the `www` name comes back, and the `X-Robots-Tag` line goes. `sudo caddy validate --config /etc/caddy/Caddyfile` checks that file.
+10. In the DNS, give both names the server's address. If they have an `AAAA` record, give it the server's IPv6 address or delete it. A `CAA` record must allow Let's Encrypt.
+11. Ask a public resolver, such as `dig +short <name> @1.1.1.1`, until both names give the new address. Then, at once: `sudo systemctl restart rdvba-site && sudo systemctl reload caddy`. Caddy can get the certificates only now, and visitors who already have the new address see an error until it does. Too many attempts before that, and Let's Encrypt refuses for an hour or more.
+
+**Check:**
+
+- `curl -I https://<name>/` answers 200, with no `X-Robots-Tag`;
+- `http://` and the `www` name lead to `https://<name>/`;
+- a page in each language, the news, and one download work, from a phone that is not on your network;
+- the provider's name no longer shows the site. It has no block in Caddy's file any more, on purpose: nobody was given that address, and a second one would only compete with the site's. It still works for SSH.
+
+**To go back,** put the old values back in the DNS. Visitors are on the old site again within about 5 minutes, so leave it running for a few weeks. The server can stay as it is meanwhile. When all has gone well for some days, give the records their old lifetime again.
 
 ## The blog's posts
 
