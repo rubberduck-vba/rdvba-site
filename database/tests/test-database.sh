@@ -412,6 +412,7 @@ keeps() {
 title='&#8220;Quotes&#8221; &amp; l&#8217;été &lt;b&gt;marked&lt;/b&gt; '\''); DROP TABLE site.blog_post; -- $(id) `id` \set x'
 feed "$(post "$title" "$home/2026/02/01/quotes/" 'Sun, 01 Feb 2026 05:30:00 +0200')" \
     "$(post $'<![CDATA[An  older\n\tpost]]>' "$home/2026/01/15/older/" 'Thu, 15 Jan 2026 15:00:00 +0000')"
+# shellcheck disable=SC1111 # the curly quotes are what the title must keep
 refreshes 'the job stores the posts of the feed' 2 \
 "$home/2026/01/15/older/ 2026-01-15 15:00 An older post
 $home/2026/02/01/quotes/ 2026-02-01 03:30 “Quotes” & l’été <b>marked</b> '); DROP TABLE site.blog_post; -- \$(id) \`id\` \\set x"
