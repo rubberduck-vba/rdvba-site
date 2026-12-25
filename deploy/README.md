@@ -77,24 +77,24 @@ One server can be staging first, under the name that its provider gave it, and t
 
 **Before the day:**
 
-1. Approve the texts that are still drafts, remove their marks, and merge that. Production refuses a release with a draft.
-2. Add the site's own [downloads](../database/README.md), and withdraw the ones that were only a trial.
+1. Approve the texts that are still drafts, remove their `<!-- draft -->` marks, and merge that. Production refuses a release with a draft.
+2. Add the site's own [downloads](../database/README.md#adding-a-version-of-a-file), and withdraw the ones that were only a trial: run each one's own `download.sql` copy again with `published` set to `no`.
 3. Prepare the two things that only production has: the folder and the key of the backups, [above](#setting-up-a-server).
-4. In the DNS, look at the records of the site's name and of its `www` name. Write down each value and its lifetime (TTL): they are the way back. Then lower the lifetime to 5 minutes, a day before, or earlier when the old lifetime is longer than a day. Mail has records of its own: leave them. If the `MX` record names the site's own name, give the mail server another name first, or mail stops when the site moves.
-5. Check that the old site can take the visitors back: `https://` works on both names, its certificate is good for some weeks more, and the site's name isn't redirected to `www`. Browsers remember `https` for a day, and may remember that `www` leads to the site's name.
+4. In the DNS, look at the records of the site's name and of its `www` name. Write down each value and its lifetime (TTL): they are the way back. Then lower the lifetime to 5 minutes at least a day before the move, and earlier still when the old lifetime is longer than a day. Mail has records of its own: leave them. If the `MX` record points to the site's own name, give the mail server another name first, or mail stops when the site moves.
+5. Check that the old site can take the visitors back: `https://` works on both names, its certificate is good for some weeks more, and the site's name isn't redirected to `www`. A browser that has visited the new site keeps using `https` for a day, and may remember that `www` leads to the site's name.
 
 **Make the server production:**
 
-6. Delete the four secrets from the repository's `staging` environment, and let a deployment that is running end. If they stayed, each merge would still reach the server with no approval.
-7. Make a new key, copy it and this folder to the server again, and run `sudo bash deploy/server/install.sh production <new key.pub>`. The server keeps its settings, its releases and the one it runs. The key of staging opens nothing any more.
+6. In the repository's settings, delete the four secrets from the `staging` environment, and wait for a running deployment to end. If they stayed, each merge would still reach the server with no approval.
+7. Make a new key, as in step 1 above, copy its `.pub` file and this folder to the server, and run `sudo bash deploy/server/install.sh production <new key.pub>`. The server keeps its settings, its releases and the one it runs. The key of staging opens nothing any more.
 8. Check that the `production` environment has its reviewer and takes only `main`, then add its four secrets, with the new key.
 9. Start Deploy by hand, with the number of the run that offered the newest release. It makes the first backup, and refuses a draft. Then read the site once more, under the name it still has.
 
 **Change the name:**
 
-10. On the server, prepare the files, and reload nothing yet. In `/etc/rdvba/site.env`, `AllowedHosts` becomes the site's name. In `/etc/caddy/Caddyfile`, the site's name replaces the provider's, the block of the `www` name comes back, and the `X-Robots-Tag` line goes. `sudo caddy validate --config /etc/caddy/Caddyfile` checks that file.
-11. In the DNS, give both names the server's address. If they have an `AAAA` record, give it the server's IPv6 address or delete it. A `CAA` record must allow Let's Encrypt.
-12. Ask a public resolver, such as `dig +short <name> @1.1.1.1`, until both names give the new address. Then, at once: `sudo systemctl restart rdvba-site && sudo systemctl reload caddy`. Caddy can get the certificates only now, and visitors who already have the new address see an error until it does. Too many attempts before that, and Let's Encrypt refuses for a while.
+10. On the server, prepare the files, and reload nothing yet. In `/etc/rdvba/site.env`, `AllowedHosts` becomes the site's name. In `/etc/caddy/Caddyfile`, the site's name replaces the provider's, the block of the `www` name comes back from [`server/Caddyfile`](server/Caddyfile), and the `X-Robots-Tag` line goes. Check that file with `sudo caddy validate --config /etc/caddy/Caddyfile`.
+11. In the DNS, give both names the server's address. If they have an `AAAA` record, give it the server's IPv6 address or delete it. If there is a `CAA` record, it must allow Let's Encrypt.
+12. Ask a public resolver, for example with `dig +short <name> @1.1.1.1`, until both names give the new address. Then, at once: `sudo systemctl restart rdvba-site && sudo systemctl reload caddy`. Caddy can get the certificates only now, and visitors who already have the new address see an error until it does. If Caddy tries too many times before then, Let's Encrypt refuses it for a while.
 
 **Check:**
 
