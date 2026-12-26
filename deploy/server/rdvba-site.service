@@ -16,6 +16,8 @@ Environment=RDWeb__Composition=/srv/rdvba/current/site/Site.rdcomposition
 Environment=SITE_RELEASE=/srv/rdvba/current
 Environment=TZ=UTC
 Environment=DOTNET_EnableDiagnostics=0
+# one collected heap, and not one for each processor: the other kind keeps the memory of a burst for as long as the site is idle.
+Environment=DOTNET_gcServer=0
 # a value in these files wins over the ones above. systemd reads them as root, and gives the service the values only.
 EnvironmentFile=/etc/rdvba/site.env
 EnvironmentFile=-/etc/rdvba/secrets.env
