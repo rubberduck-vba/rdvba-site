@@ -5,13 +5,12 @@ END
 Attribute VB_Name = "IMessages"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
-Attribute VB_PredeclaredId = True
+Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 Attribute VB_Description = "The message that every page of the site shows."
 '@Folder("Site.Services")
 '@ModuleDescription("The message that every page of the site shows.")
 '@Interface
-'@PredeclaredId
 '@Exposed
 Option Explicit
 

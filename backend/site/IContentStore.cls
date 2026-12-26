@@ -5,13 +5,12 @@ END
 Attribute VB_Name = "IContentStore"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
-Attribute VB_PredeclaredId = True
+Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 Attribute VB_Description = "The published content of the site."
 '@Folder("Site.Services")
 '@ModuleDescription("The published content of the site.")
 '@Interface
-'@PredeclaredId
 '@Exposed
 Option Explicit
 

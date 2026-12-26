@@ -5,13 +5,12 @@ END
 Attribute VB_Name = "IDownloads"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
-Attribute VB_PredeclaredId = True
+Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 Attribute VB_Description = "The files the site offers."
 '@Folder("Site.Services")
 '@ModuleDescription("The files the site offers.")
 '@Interface
-'@PredeclaredId
 '@Exposed
 Option Explicit
 

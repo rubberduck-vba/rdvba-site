@@ -5,13 +5,12 @@ END
 Attribute VB_Name = "ISwitches"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
-Attribute VB_PredeclaredId = True
+Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 Attribute VB_Description = "The switches that turn parts of the site on and off."
 '@Folder("Site.Services")
 '@ModuleDescription("The switches that turn parts of the site on and off.")
 '@Interface
-'@PredeclaredId
 '@Exposed
 Option Explicit
 

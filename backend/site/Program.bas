@@ -13,15 +13,15 @@ Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
     AddServices builder.Services
 End Sub
 
-' Each service, and the class that provides it. A request that needs one is given its own: RDWeb calls the class's Create, with the services its parameters name.
-' Each name is the class's default instance ('@PredeclaredId). RDWeb uses only its class.
+' Each service, and the class that provides it. A request that needs one is given its own: RDWeb calls Create on the class's default instance ('@PredeclaredId), with
+' the services its parameters name.
 Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
-    services.AddScoped ISiteOptions, SiteOptions
-    services.AddScoped IContentStore, ContentFolder
-    services.AddScoped IPages, PublishedPages
-    services.AddScoped IMessages, SqlMessages
-    services.AddScoped ISwitches, SqlSwitches
-    services.AddScoped IPublicDatabase, PublicDatabase
-    services.AddScoped IDownloads, SqlDownloads
-    services.AddScoped IPosts, SqlPosts
+    services.AddScoped "ISiteOptions", "SiteOptions"
+    services.AddScoped "IContentStore", "ContentFolder"
+    services.AddScoped "IPages", "PublishedPages"
+    services.AddScoped "IMessages", "SqlMessages"
+    services.AddScoped "ISwitches", "SqlSwitches"
+    services.AddScoped "IPublicDatabase", "PublicDatabase"
+    services.AddScoped "IDownloads", "SqlDownloads"
+    services.AddScoped "IPosts", "SqlPosts"
 End Sub

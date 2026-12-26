@@ -5,13 +5,12 @@ END
 Attribute VB_Name = "IPublicDatabase"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
-Attribute VB_PredeclaredId = True
+Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 Attribute VB_Description = "The database as a visitor may read it: what is published, and nothing else."
 '@Folder("Site.Services")
 '@ModuleDescription("The database as a visitor may read it: what is published, and nothing else.")
 '@Interface
-'@PredeclaredId
 '@Exposed
 Option Explicit
 

@@ -5,13 +5,12 @@ END
 Attribute VB_Name = "IPages"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
-Attribute VB_PredeclaredId = True
+Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 Attribute VB_Description = "The texts of the site's pages."
 '@Folder("Site.Services")
 '@ModuleDescription("The texts of the site's pages.")
 '@Interface
-'@PredeclaredId
 '@Exposed
 Option Explicit
 
