@@ -23,7 +23,7 @@ The backend answers eight routes. None needs a user. Health, about and the pages
 |Route|Answer|
 |---|---|
 |`GET /api/health`|`"up"`|
-|`GET /api/about`|The site's version, and the version of the RDCore platform that runs it: `{"site":"0.1.0","platform":"0.6.0-alpha"}`|
+|`GET /api/about`|The site's version, and the version of the RDCore platform that runs it: `{"site":"0.1.0","platform":"0.6.4-alpha"}`|
 |`GET /api/content/{page}/{lang}`|The text of a page, as HTML, in `en` or `fr`: `{"content":"…"}`. A page or a language the site doesn't have is a 404. The one page there is now is a placeholder.|
 |`GET /api/admin/sitemessage`|The message that shows at this moment, from the [database](database/README.md#the-message-and-the-switches): `{"key":…,"messageEN":…,"messageFR":…,"kind":…}`. A 204 when none shows.|
 |`GET /api/admin/sitestatus`|The site's switches, from the [database](database/README.md#the-message-and-the-switches): each one's state, and its texts in both languages.|
@@ -54,16 +54,16 @@ Public Sub Run(ByVal builder As RDWeb.WebApplicationBuilder)
     AddServices builder.Services
 End Sub
 
-' Each name is the class's default instance ('@PredeclaredId). RDWeb uses only its class.
+' RDWeb calls Create on the class's default instance ('@PredeclaredId).
 Private Sub AddServices(ByVal services As RDWeb.ServiceCollection)
-    services.AddScoped ISiteOptions, SiteOptions
-    services.AddScoped IContentStore, ContentFolder
-    services.AddScoped IPages, PublishedPages
-    services.AddScoped IMessages, SqlMessages
-    services.AddScoped ISwitches, SqlSwitches
-    services.AddScoped IPublicDatabase, PublicDatabase
-    services.AddScoped IDownloads, SqlDownloads
-    services.AddScoped IPosts, SqlPosts
+    services.AddScoped "ISiteOptions", "SiteOptions"
+    services.AddScoped "IContentStore", "ContentFolder"
+    services.AddScoped "IPages", "PublishedPages"
+    services.AddScoped "IMessages", "SqlMessages"
+    services.AddScoped "ISwitches", "SqlSwitches"
+    services.AddScoped "IPublicDatabase", "PublicDatabase"
+    services.AddScoped "IDownloads", "SqlDownloads"
+    services.AddScoped "IPosts", "SqlPosts"
 End Sub
 ```
 
