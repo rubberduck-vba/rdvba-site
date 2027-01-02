@@ -1,8 +1,8 @@
 {
   "RDCore": {
-    "linux-x64": "9369d96b599a0faa27a032e3221591bbd68c737784384e97cbfa05b0066842a3",
-    "win-x64": "dc57d4c769b7647c4495057ccb4110ae14fe62674e456de080f32933f3faac68"
+    "linux-x64": "23a1a399ec1c54401763cec18627c7d788d45744eec88aabbc51e6c45c1cca14",
+    "win-x64": "b382c5652af67ce346f2854f43f3d2b38d39086f725091faca0e7eab12515c2e"
   },
-  "RDCore.Web": "44b0827f6610152df7f8ea6799921f07a4169880",
-  "RDCore.UnitTesting": "ec138e1f54cdb686adb01ae44d922f49bd1eb0ec"
+  "RDCore.Web": "b0a27cf3d8ecc0986c009566ea8c7e4551709bb0",
+  "RDCore.UnitTesting": "7743cde37b89cd9d5ca38c14805a9f30a83f92f4"
 }
